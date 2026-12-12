@@ -1,0 +1,12 @@
+name = "live-bara-black"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "live-bara-black-db"
+database_id = "df76cc68-943b-486d-b5fe-a16017993a35"
