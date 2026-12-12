@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,110 +5,202 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090711">
 <title>LIVE BARA BLACK</title>
+
 <style>
-:root{color-scheme:dark;--bg:#090711;--panel:#171020;--line:#38264c;--violet:#a66cff;--pink:#df65ef;--muted:#aaa0b8}
+:root{
+ color-scheme:dark;
+ --bg:#090711;
+ --panel:#171020;
+ --line:#38264c;
+ --violet:#a66cff;
+ --pink:#df65ef;
+ --muted:#aaa0b8;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 0,#382052,transparent 48%),var(--bg);color:white;font:15px Arial,sans-serif}
+body{
+ margin:0;
+ background:radial-gradient(ellipse at 50% 0,#382052,transparent 48%),var(--bg);
+ color:white;
+ font:15px Arial,sans-serif;
+}
 main{max-width:850px;margin:auto;padding:18px}
 header{display:flex;align-items:center;gap:12px;padding:12px 0 22px}
-.logo{background:linear-gradient(135deg,#a66cff,#df65ef);color:#10091b;font-weight:900;padding:13px;border-radius:13px}
+.logo{
+ background:linear-gradient(135deg,#a66cff,#df65ef);
+ color:#10091b;font-weight:900;padding:13px;border-radius:13px
+}
 h1{font-size:17px;letter-spacing:3px;margin:0}
 small,.muted{color:var(--muted)}
 .hero{text-align:center;padding:22px 5px}
 .hero h2{font-size:clamp(29px,7vw,46px);margin:8px 0}
 .hero h2 span{color:#c99aff}
-.card{background:linear-gradient(145deg,#191326,#100d18);border:1px solid var(--line);border-radius:20px;padding:19px;margin:15px 0}
-.preview{min-height:240px;background:#0b0911;border:1px dashed #624483;border-radius:16px;display:grid;place-items:center;overflow:hidden;position:relative}
+.card{
+ background:linear-gradient(145deg,#191326,#100d18);
+ border:1px solid var(--line);
+ border-radius:20px;
+ padding:19px;
+ margin:15px 0;
+}
+.preview{
+ min-height:220px;
+ background:#0b0911;
+ border:1px dashed #624483;
+ border-radius:16px;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+}
 .preview img{max-width:100%;max-height:420px;object-fit:contain}
-.camera-stage{position:relative;width:100%;min-height:240px;background:#090711;border-radius:15px;overflow:hidden}
-.camera-stage video,.camera-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.camera-stage{
+ position:relative;
+ width:100%;
+ aspect-ratio:4/3;
+ min-height:220px;
+ background:#090711;
+ border:1px solid #38264c;
+ border-radius:15px;
+ overflow:hidden;
+}
+.camera-stage video,.camera-stage canvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:contain;
+ transform:scaleX(-1);
+}
 .camera-stage canvas{pointer-events:none}
 button,select{font:inherit;border-radius:12px;padding:13px 15px}
-button{border:0;background:linear-gradient(110deg,#9257ef,#ce5eea);color:white;font-weight:bold;cursor:pointer}
+button{
+ border:0;
+ background:linear-gradient(110deg,#9257ef,#ce5eea);
+ color:white;font-weight:bold;cursor:pointer;
+}
 button.secondary{background:#241a32;border:1px solid #49365f}
-button:disabled{opacity:.45}
+button:disabled{opacity:.5;cursor:wait}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .actions button{flex:1}
 label{display:block;margin:15px 0 8px;color:#ddd}
-select{width:100%;background:#21192e;color:white;border:1px solid #49365f}
+select{
+ width:100%;background:#21192e;color:white;
+ border:1px solid #49365f;
+}
 .status{color:#c9a9ff;font-size:13px;margin-top:12px;line-height:1.5}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.metric{background:#21182e;border:1px solid #38264c;border-radius:12px;padding:11px;text-align:center}
+.metric{
+ background:#21182e;border:1px solid #38264c;
+ border-radius:12px;padding:11px;text-align:center
+}
 .metric strong{display:block;color:#d2aaff;font-size:19px}
 .metric span{font-size:11px;color:#aaa0b8}
 .big{width:100%;margin-top:12px}
 footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
-@media(max-width:520px){main{padding:12px}.card{padding:15px}.metrics{gap:5px}}
+@media(max-width:520px){
+ main{padding:12px}
+ .card{padding:15px}
+ .metrics{gap:5px}
+}
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
-<div class="logo">BB</div>
-<div><h1>LIVE BARA BLACK</h1><small>REALTIME VIRTUAL IDENTITY</small></div>
+ <div class="logo">BB</div>
+ <div>
+  <h1>LIVE BARA BLACK</h1>
+  <small>REALTIME VIRTUAL IDENTITY</small>
+ </div>
 </header>
 
 <section class="hero">
-<div class="muted">YOUR DIGITAL IDENTITY</div>
-<h2>Votre présence.<br><span>Votre avatar.</span></h2>
-<p class="muted">Votre identité virtuelle commence ici.</p>
+ <div class="muted">YOUR DIGITAL IDENTITY</div>
+ <h2>Votre présence.<br><span>Votre avatar.</span></h2>
+ <p class="muted">Votre identité virtuelle commence ici.</p>
 </section>
 
 <section class="card">
-<h3>01 · MON IMAGE</h3>
-<div class="preview" id="photoPreview"><p class="muted">Votre image apparaîtra ici</p></div>
-<input id="imageInput" type="file" accept="image/*" hidden>
-<div class="actions">
-<button id="addImage">＋ Ajouter mon image</button>
-<button class="secondary" id="removeImage">Retirer</button>
-</div>
-<p class="status" id="imageStatus">Aucune image sélectionnée</p>
+ <h3>01 · MON IMAGE</h3>
+ <div class="preview" id="photoPreview">
+  <p class="muted">Votre image apparaîtra ici</p>
+ </div>
+ <input id="imageInput" type="file" accept="image/*" hidden>
+ <div class="actions">
+  <button id="addImage">＋ Ajouter mon image</button>
+  <button class="secondary" id="removeImage">Retirer</button>
+ </div>
+ <p class="status" id="imageStatus">Aucune image sélectionnée</p>
 </section>
 
 <section class="card">
-<h3>02 · MON PACK DE VOIX</h3>
-<label for="voice">Choisir une voix</label>
-<select id="voice">
-<option value="natural">Voix naturelle</option>
-<option value="feminine">Voix féminine</option>
-<option value="masculine">Voix masculine</option>
-<option value="deep">Voix grave</option>
-</select>
-<p class="muted">La transformation vocale en direct sera ajoutée avec le moteur vocal.</p>
+ <h3>02 · MON PACK DE VOIX</h3>
+ <label for="voice">Choisir une voix</label>
+ <select id="voice">
+  <option value="natural">Voix naturelle</option>
+  <option value="feminine">Voix féminine</option>
+  <option value="masculine">Voix masculine</option>
+  <option value="deep">Voix grave</option>
+ </select>
+ <p class="muted">
+  Le choix du profil vocal est disponible.
+  La transformation vocale en direct nécessitera un moteur spécialisé.
+ </p>
 </section>
 
 <section class="card">
-<h3>03 · SUIVI CORPOREL EN DIRECT</h3>
-<div class="camera-stage" id="cameraStage">
-<p class="muted" id="cameraPlaceholder" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>
-</div>
-<div class="actions">
-<button id="cameraOn">Activer caméra et suivi</button>
-<button class="secondary" id="cameraOff">Arrêter</button>
-</div>
-<div class="metrics">
-<div class="metric"><strong id="bodyPoints">0/33</strong><span>Points détectés</span></div>
-<div class="metric"><strong id="bodyState">OFF</strong><span>Suivi corporel</span></div>
-<div class="metric"><strong id="bodyFps">0</strong><span>Images / seconde</span></div>
-</div>
-<p class="status" id="cameraStatus">Caméra non activée.</p>
-<p class="muted">Le squelette violet représente les articulations repérées par la caméra.</p>
+ <h3>03 · SUIVI CORPOREL EN DIRECT</h3>
+
+ <div class="camera-stage" id="cameraStage">
+  <p class="muted" id="cameraPlaceholder" style="text-align:center;padding:85px 10px">
+   Activez la caméra pour détecter vos mouvements.
+  </p>
+ </div>
+
+ <div class="actions">
+  <button id="cameraOn">Activer caméra et suivi</button>
+  <button class="secondary" id="cameraOff">Arrêter</button>
+ </div>
+
+ <div class="metrics">
+  <div class="metric">
+   <strong id="bodyPoints">0/33</strong>
+   <span>Points détectés</span>
+  </div>
+  <div class="metric">
+   <strong id="bodyState">OFF</strong>
+   <span>Suivi corporel</span>
+  </div>
+  <div class="metric">
+   <strong id="bodyFps">0</strong>
+   <span>Images / seconde</span>
+  </div>
+ </div>
+
+ <p class="status" id="cameraStatus">Caméra non activée.</p>
+ <p class="muted">
+  Le squelette violet représente les articulations repérées par la caméra.
+ </p>
 </section>
 
 <section class="card">
-<h3>04 · MON MICROPHONE</h3>
-<div class="actions">
-<button id="micOn">Tester mon microphone</button>
-<button class="secondary" id="micOff">Arrêter</button>
-</div>
-<p class="status" id="micStatus">Microphone non activé</p>
+ <h3>04 · MON MICROPHONE</h3>
+ <div class="actions">
+  <button id="micOn">Tester mon microphone</button>
+  <button class="secondary" id="micOff">Arrêter</button>
+ </div>
+ <p class="status" id="micStatus">Microphone non activé</p>
 </section>
 
 <section class="card">
-<h3>05 · MON AVATAR</h3>
-<p class="muted">Le suivi corporel constitue la première étape du moteur d'animation. La reproduction des mouvements sur un avatar 2D ou 3D reste à développer.</p>
-<button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
-<p class="status" id="mainStatus">En attente de configuration.</p>
+ <h3>05 · MON AVATAR</h3>
+ <p class="muted">
+  Le suivi corporel permet de détecter tes mouvements.
+  La reproduction de ces mouvements sur un avatar animé
+  sera la prochaine étape du développement.
+ </p>
+ <button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
+ <p class="status" id="mainStatus">En attente de configuration.</p>
 </section>
 
 <footer>LIVE BARA BLACK · BLACK / ELECTRIC VIOLET</footer>
@@ -118,202 +209,347 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 <script type="module">
 import {
  FilesetResolver,
- PoseLandmarker,
- DrawingUtils
+ PoseLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-let photoUrl=null;
-let cameraStream=null;
-let micStream=null;
-let landmarker=null;
-let animationFrame=null;
-let lastVideoTime=-1;
-let frameCount=0;
-let lastFpsTime=0;
+let photoUrl = null;
+let cameraStream = null;
+let micStream = null;
+let landmarker = null;
+let animationFrame = null;
+let lastVideoTime = -1;
+let frameCount = 0;
+let lastFpsTime = 0;
+let cameraStarting = false;
 
-const connections=[
-[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],
-[9,10],[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],
-[17,19],[12,14],[14,16],[16,18],[16,20],[16,22],[18,20],
-[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],
-[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
+const connections = [
+ [0,1],[1,2],[2,3],[3,7],
+ [0,4],[4,5],[5,6],[6,8],
+ [9,10],[11,12],
+ [11,13],[13,15],[15,17],[15,19],[15,21],
+ [12,14],[14,16],[16,18],[16,20],[16,22],
+ [17,19],[18,20],
+ [11,23],[12,24],[23,24],
+ [23,25],[25,27],[27,29],[29,31],[27,31],
+ [24,26],[26,28],[28,30],[30,32],[28,32]
 ];
 
-$('addImage').onclick=()=>$('imageInput').click();
+/* IMPORTATION DE PHOTO */
 
-$('imageInput').onchange=()=>{
- const file=$('imageInput').files[0];
- if(!file || !file.type.startsWith('image/'))return;
- if(photoUrl)URL.revokeObjectURL(photoUrl);
- photoUrl=URL.createObjectURL(file);
- const img=document.createElement('img');
- img.src=photoUrl;
- img.alt='Image de référence';
+$('addImage').onclick = () => $('imageInput').click();
+
+$('imageInput').onchange = () => {
+ const file = $('imageInput').files[0];
+ if (!file || !file.type.startsWith('image/')) return;
+
+ if (photoUrl) URL.revokeObjectURL(photoUrl);
+
+ photoUrl = URL.createObjectURL(file);
+
+ const img = document.createElement('img');
+ img.src = photoUrl;
+ img.alt = 'Image de référence';
+
  $('photoPreview').replaceChildren(img);
- $('imageStatus').textContent='Image importée avec succès.';
+ $('imageStatus').textContent = 'Image importée avec succès.';
 };
 
-$('removeImage').onclick=()=>{
- if(photoUrl)URL.revokeObjectURL(photoUrl);
- photoUrl=null;
- $('imageInput').value='';
- $('photoPreview').innerHTML='<p class="muted">Votre image apparaîtra ici</p>';
- $('imageStatus').textContent='Aucune image sélectionnée';
+$('removeImage').onclick = () => {
+ if (photoUrl) URL.revokeObjectURL(photoUrl);
+ photoUrl = null;
+ $('imageInput').value = '';
+ $('photoPreview').innerHTML =
+  '<p class="muted">Votre image apparaîtra ici</p>';
+ $('imageStatus').textContent = 'Aucune image sélectionnée';
 };
 
-async function loadPoseModel(){
- if(landmarker)return landmarker;
- $('cameraStatus').textContent='Chargement du moteur de suivi corporel…';
- const vision=await FilesetResolver.forVisionTasks(
+/* CHARGEMENT DU MOTEUR CORPOREL */
+
+async function loadPoseModel() {
+ if (landmarker) return landmarker;
+
+ $('cameraStatus').textContent =
+  'Chargement du moteur de suivi corporel…';
+
+ const vision = await FilesetResolver.forVisionTasks(
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
  );
- landmarker=await PoseLandmarker.createFromOptions(vision,{
-  baseOptions:{
-   modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-   delegate:'CPU'
+
+ landmarker = await PoseLandmarker.createFromOptions(vision, {
+  baseOptions: {
+   modelAssetPath:
+    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+   delegate: 'CPU'
   },
-  runningMode:'VIDEO',
-  numPoses:1,
-  minPoseDetectionConfidence:0.5,
-  minPosePresenceConfidence:0.5,
-  minTrackingConfidence:0.5
+  runningMode: 'VIDEO',
+  numPoses: 1,
+  minPoseDetectionConfidence: 0.5,
+  minPosePresenceConfidence: 0.5,
+  minTrackingConfidence: 0.5
  });
+
  return landmarker;
 }
 
-function drawPose(result,canvas,ctx){
- ctx.clearRect(0,0,canvas.width,canvas.height);
- const poses=result.landmarks||[];
- if(!poses.length){
-  $('bodyPoints').textContent='0/33';
-  $('bodyState').textContent='RECHERCHE';
+/* DESSIN DU SQUELETTE */
+
+function drawPose(result, canvas, ctx) {
+ ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+ const poses = result.landmarks || [];
+
+ if (!poses.length) {
+  $('bodyPoints').textContent = '0/33';
+  $('bodyState').textContent = 'RECHERCHE';
   return;
  }
- const points=poses[0];
- $('bodyPoints').textContent=points.filter(p=>p.visibility===undefined||p.visibility>0.4).length+'/33';
- $('bodyState').textContent='ACTIF';
 
- ctx.lineWidth=4;
- ctx.strokeStyle='#bd79ff';
- ctx.fillStyle='#f2c9ff';
- for(const [a,b] of connections){
-  const p=points[a],q=points[b];
-  if(!p||!q)continue;
-  if((p.visibility??1)<0.35||(q.visibility??1)<0.35)continue;
+ const points = poses[0];
+
+ const visible = points.filter(
+  p => p.visibility === undefined || p.visibility > 0.4
+ ).length;
+
+ $('bodyPoints').textContent = visible + '/33';
+ $('bodyState').textContent = 'ACTIF';
+
+ ctx.lineWidth = 4;
+ ctx.strokeStyle = '#bd79ff';
+ ctx.fillStyle = '#f2c9ff';
+
+ for (const [a,b] of connections) {
+  const p = points[a];
+  const q = points[b];
+
+  if (!p || !q) continue;
+  if ((p.visibility ?? 1) < 0.35) continue;
+  if ((q.visibility ?? 1) < 0.35) continue;
+
   ctx.beginPath();
-  ctx.moveTo(p.x*canvas.width,p.y*canvas.height);
-  ctx.lineTo(q.x*canvas.width,q.y*canvas.height);
+  ctx.moveTo(p.x * canvas.width, p.y * canvas.height);
+  ctx.lineTo(q.x * canvas.width, q.y * canvas.height);
   ctx.stroke();
  }
- for(const p of points){
-  if((p.visibility??1)<0.35)continue;
+
+ for (const p of points) {
+  if ((p.visibility ?? 1) < 0.35) continue;
+
   ctx.beginPath();
-  ctx.arc(p.x*canvas.width,p.y*canvas.height,5,0,Math.PI*2);
+  ctx.arc(
+   p.x * canvas.width,
+   p.y * canvas.height,
+   5, 0, Math.PI * 2
+  );
   ctx.fill();
  }
 }
 
-function stopCamera(){
- if(animationFrame)cancelAnimationFrame(animationFrame);
- animationFrame=null;
- if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
- cameraStream=null;
- $('cameraStage').innerHTML='<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>';
- $('bodyPoints').textContent='0/33';
- $('bodyState').textContent='OFF';
- $('bodyFps').textContent='0';
- $('cameraStatus').textContent='Caméra arrêtée.';
+/* ARRÊT DE LA CAMÉRA */
+
+function stopCamera() {
+ if (animationFrame !== null) {
+  cancelAnimationFrame(animationFrame);
+  animationFrame = null;
+ }
+
+ if (cameraStream) {
+  cameraStream.getTracks().forEach(track => track.stop());
+  cameraStream = null;
+ }
+
+ const stage = $('cameraStage');
+ stage.innerHTML =
+  '<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>';
+
+ $('bodyPoints').textContent = '0/33';
+ $('bodyState').textContent = 'OFF';
+ $('bodyFps').textContent = '0';
+ $('cameraStatus').textContent = 'Caméra arrêtée.';
+ lastVideoTime = -1;
 }
 
-async function startCamera(){
- try{
-  stopCamera();
-  $('cameraStatus').textContent='Demande d’accès à la caméra…';
-  cameraStream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},
-   audio:false
+/* DÉMARRAGE CAMÉRA ET SUIVI */
+
+async function startCamera() {
+ if (cameraStarting) return;
+
+ cameraStarting = true;
+ $('cameraOn').disabled = true;
+
+ stopCamera();
+
+ try {
+  $('cameraStatus').textContent =
+   'Demande d’autorisation caméra…';
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+   video: {
+    facingMode: 'user',
+    width: { ideal: 640 },
+    height: { ideal: 480 }
+   },
+   audio: false
   });
 
-  const video=document.createElement('video');
-  video.autoplay=true;
-  video.muted=true;
-  video.playsInline=true;
-  video.srcObject=cameraStream;
+  cameraStream = stream;
 
-  const canvas=document.createElement('canvas');
-  const ctx=canvas.getContext('2d');
+  const video = document.createElement('video');
+  video.autoplay = false;
+  video.muted = true;
+  video.playsInline = true;
 
-  $('cameraStage').replaceChildren(video,canvas);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  /* Installer la vidéo dans la page AVANT de la lancer */
+  $('cameraStage').replaceChildren(video, canvas);
+
+  video.srcObject = stream;
+
+  await new Promise((resolve, reject) => {
+   video.onloadedmetadata = resolve;
+   video.onerror = reject;
+  });
+
+  if (cameraStream !== stream) return;
+
   await video.play();
 
-  $('cameraStatus').textContent='Initialisation du suivi corporel…';
+  $('cameraStatus').textContent =
+   'Préparation du moteur de détection…';
+
   await loadPoseModel();
 
-  canvas.width=video.videoWidth||640;
-  canvas.height=video.videoHeight||480;
-  const drawing=new DrawingUtils(ctx);
+  if (cameraStream !== stream) return;
 
-  function detect(){
-   if(!cameraStream)return;
-   if(video.readyState>=2 && video.currentTime!==lastVideoTime){
-    lastVideoTime=video.currentTime;
-    try{
-     const result=landmarker.detectForVideo(video,performance.now());
-     drawPose(result,canvas,ctx);
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+
+  lastVideoTime = -1;
+  frameCount = 0;
+  lastFpsTime = performance.now();
+
+  $('cameraStatus').textContent =
+   'Recherche de tes mouvements…';
+
+  function detect() {
+   if (cameraStream !== stream) return;
+
+   if (
+    video.readyState >= 2 &&
+    video.currentTime !== lastVideoTime
+   ) {
+    lastVideoTime = video.currentTime;
+
+    try {
+     const result = landmarker.detectForVideo(
+      video,
+      performance.now()
+     );
+
+     drawPose(result, canvas, ctx);
+
      frameCount++;
-     const now=performance.now();
-     if(now-lastFpsTime>=1000){
-      $('bodyFps').textContent=String(frameCount);
-      frameCount=0;
-      lastFpsTime=now;
+
+     const now = performance.now();
+
+     if (now - lastFpsTime >= 1000) {
+      $('bodyFps').textContent = String(frameCount);
+      frameCount = 0;
+      lastFpsTime = now;
      }
-    }catch(e){
-     $('cameraStatus').textContent='Erreur pendant la détection.';
+
+     $('cameraStatus').textContent =
+      'Caméra active · Analyse corporelle en direct.';
+    } catch (error) {
+     $('cameraStatus').textContent =
+      'Détection en cours de récupération…';
     }
    }
-   animationFrame=requestAnimationFrame(detect);
+
+   animationFrame = requestAnimationFrame(detect);
   }
-  $('cameraStatus').textContent='Suivi corporel en direct activé.';
+
   detect();
- }catch(error){
-  stopCamera();
-  $('cameraStatus').textContent='Impossible de démarrer : vérifiez Internet et les autorisations caméra. '+(error.message||'');
+
+ } catch (error) {
+  if (cameraStream) {
+   cameraStream.getTracks().forEach(track => track.stop());
+   cameraStream = null;
+  }
+
+  $('cameraStage').innerHTML =
+   '<p class="muted" style="text-align:center;padding:85px 10px">Caméra non disponible. Réessayez.</p>';
+
+  $('bodyState').textContent = 'ERREUR';
+  $('cameraStatus').textContent =
+   'Erreur : ' + (error.message || 'Vérifiez la connexion Internet et les autorisations caméra.');
+ } finally {
+  cameraStarting = false;
+  $('cameraOn').disabled = false;
  }
 }
 
-$('cameraOn').onclick=startCamera;
-$('cameraOff').onclick=stopCamera;
+$('cameraOn').onclick = startCamera;
+$('cameraOff').onclick = stopCamera;
 
-$('micOn').onclick=async()=>{
- try{
-  micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-  $('micStatus').textContent='Microphone actif · Autorisation accordée.';
- }catch(e){
-  $('micStatus').textContent='Accès au microphone refusé ou indisponible.';
+/* MICROPHONE */
+
+$('micOn').onclick = async () => {
+ try {
+  micStream = await navigator.mediaDevices.getUserMedia({
+   audio: true,
+   video: false
+  });
+
+  $('micStatus').textContent =
+   'Microphone actif · Autorisation accordée.';
+ } catch (error) {
+  $('micStatus').textContent =
+   'Accès au microphone refusé ou indisponible.';
  }
 };
 
-$('micOff').onclick=()=>{
- if(micStream)micStream.getTracks().forEach(t=>t.stop());
- micStream=null;
- $('micStatus').textContent='Microphone arrêté.';
+$('micOff').onclick = () => {
+ if (micStream) {
+  micStream.getTracks().forEach(track => track.stop());
+  micStream = null;
+ }
+
+ $('micStatus').textContent = 'Microphone arrêté.';
 };
 
-$('startAvatar').onclick=()=>{
- if(!cameraStream){
-  $('mainStatus').textContent='Activez d’abord la caméra et le suivi corporel.';
+/* AVATAR */
+
+$('startAvatar').onclick = () => {
+ if (!cameraStream) {
+  $('mainStatus').textContent =
+   'Activez d’abord la caméra et le suivi corporel.';
   return;
  }
- $('mainStatus').textContent='Suivi corporel actif. Liaison avec le moteur d’avatar 3D à développer.';
+
+ $('mainStatus').textContent =
+  'Détection corporelle active. Le moteur de liaison avec l’avatar reste à développer.';
 };
 
-window.addEventListener('pagehide',()=>{
- if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
- if(micStream)micStream.getTracks().forEach(t=>t.stop());
- if(animationFrame)cancelAnimationFrame(animationFrame);
+/* NETTOYAGE */
+
+window.addEventListener('pagehide', () => {
+ if (cameraStream) {
+  cameraStream.getTracks().forEach(track => track.stop());
+ }
+
+ if (micStream) {
+  micStream.getTracks().forEach(track => track.stop());
+ }
+
+ if (animationFrame !== null) {
+  cancelAnimationFrame(animationFrame);
+ }
 });
 </script>
 </body>
 </html>
+
