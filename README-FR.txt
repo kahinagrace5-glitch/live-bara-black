@@ -1,0 +1,31 @@
+# LIVE BARA BLACK — base Worker + D1
+
+Ce paquet conserve l'interface `public/index.html` fournie et ajoute un Worker Cloudflare avec une liaison D1.
+
+## Ce que cette base fait
+- Sert l'interface web actuelle.
+- Fournit `GET /api/health` pour vérifier le Worker et D1.
+- Fournit inscription, connexion, session HTTP-only et déconnexion :
+  - `POST /api/auth/register` avec `{ "email": "...", "password": "..." }`
+  - `POST /api/auth/login` avec `{ "email": "...", "password": "..." }`
+  - `GET /api/auth/me`
+  - `POST /api/auth/logout`
+- Stocke les mots de passe sous forme de dérivés PBKDF2 et ne stocke que le hash des jetons de session.
+
+## Important
+Cette version est une fondation technique, pas encore une copie fonctionnelle de facEvo. L'interface fournie reste inchangée et ses fonctions d'animation IA, de conversion vocale en direct, de caméra/micro virtuels, de paiement et de traduction ne sont pas implémentées. Elles nécessitent des services spécialisés, des clés API, des applications ou pilotes compatibles et des tests. N'importez pas de photos ou d'échantillons vocaux sensibles avant que le stockage sécurisé et les règles de consentement soient mis en place.
+
+## Déploiement
+Le Worker actuel a été créé comme site statique uniquement. Pour utiliser ce projet, il faut le déployer comme Worker avec assets via Wrangler ou un dépôt Git relié à Cloudflare. Le tableau de bord ne permet pas d'ajouter directement une liaison D1 à un Worker qui ne contient que des actifs statiques.
+
+1. Garder une copie de l'interface actuelle et ne pas supprimer le Worker.
+2. Installer Wrangler dans un environnement de développement.
+3. Dans ce dossier, exécuter `npx wrangler login`.
+4. Appliquer le schéma à la base existante :
+   `npx wrangler d1 execute live-bara-black-db --remote --file=./schema.sql`
+5. Déployer :
+   `npx wrangler deploy`
+6. Tester :
+   ouvrir `https://live-bara-black.kahinagrace5.workers.dev/api/health`
+
+Le `database_id` dans `wrangler.toml` correspond à la base D1 créée dans ce compte. Vérifiez le compte Cloudflare connecté avant toute commande de déploiement.
