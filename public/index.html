@@ -7,54 +7,57 @@
 <meta name="theme-color" content="#090711">
 <title>LIVE BARA BLACK</title>
 <style>
-:root{color-scheme:dark;--bg:#090711;--panel:#151020;--line:#302342;--violet:#a66cff;--pink:#df65ef;--muted:#aaa0b8}
+:root{color-scheme:dark;--bg:#090711;--panel:#171020;--line:#38264c;--violet:#a66cff;--pink:#df65ef;--muted:#aaa0b8}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 50% 0,#382052 0,transparent 42%),var(--bg);color:#fff;font:15px Arial,sans-serif}
-main{max-width:850px;margin:auto;padding:20px}
-header{display:flex;align-items:center;gap:12px;padding:15px 0 25px}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#382052,transparent 48%),var(--bg);color:white;font:15px Arial,sans-serif}
+main{max-width:850px;margin:auto;padding:18px}
+header{display:flex;align-items:center;gap:12px;padding:12px 0 22px}
 .logo{background:linear-gradient(135deg,#a66cff,#df65ef);color:#10091b;font-weight:900;padding:13px;border-radius:13px}
 h1{font-size:17px;letter-spacing:3px;margin:0}
-header small,.muted{color:var(--muted)}
-.hero{text-align:center;padding:25px 5px}
-.hero h2{font-size:clamp(29px,7vw,48px);margin:8px 0}
+small,.muted{color:var(--muted)}
+.hero{text-align:center;padding:22px 5px}
+.hero h2{font-size:clamp(29px,7vw,46px);margin:8px 0}
 .hero h2 span{color:#c99aff}
-.card{background:linear-gradient(145deg,#191326,#100d18);border:1px solid var(--line);border-radius:20px;padding:20px;margin:15px 0}
-.preview{min-height:260px;background:#0b0911;border:1px dashed #624483;border-radius:16px;display:grid;place-items:center;overflow:hidden;position:relative}
+.card{background:linear-gradient(145deg,#191326,#100d18);border:1px solid var(--line);border-radius:20px;padding:19px;margin:15px 0}
+.preview{min-height:240px;background:#0b0911;border:1px dashed #624483;border-radius:16px;display:grid;place-items:center;overflow:hidden;position:relative}
 .preview img{max-width:100%;max-height:420px;object-fit:contain}
-.preview video{width:100%;max-height:420px;object-fit:contain}
-button,select{font:inherit;border-radius:12px;padding:13px 16px}
+.camera-stage{position:relative;width:100%;min-height:240px;background:#090711;border-radius:15px;overflow:hidden}
+.camera-stage video,.camera-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.camera-stage canvas{pointer-events:none}
+button,select{font:inherit;border-radius:12px;padding:13px 15px}
 button{border:0;background:linear-gradient(110deg,#9257ef,#ce5eea);color:white;font-weight:bold;cursor:pointer}
 button.secondary{background:#241a32;border:1px solid #49365f}
+button:disabled{opacity:.45}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .actions button{flex:1}
 label{display:block;margin:15px 0 8px;color:#ddd}
 select{width:100%;background:#21192e;color:white;border:1px solid #49365f}
-.status{color:#c9a9ff;font-size:13px;margin-top:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-h3{font-size:14px;letter-spacing:1px}
+.status{color:#c9a9ff;font-size:13px;margin-top:12px;line-height:1.5}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.metric{background:#21182e;border:1px solid #38264c;border-radius:12px;padding:11px;text-align:center}
+.metric strong{display:block;color:#d2aaff;font-size:19px}
+.metric span{font-size:11px;color:#aaa0b8}
 .big{width:100%;margin-top:12px}
 footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
-@media(max-width:520px){main{padding:13px}.grid{grid-template-columns:1fr}.card{padding:15px}}
+@media(max-width:520px){main{padding:12px}.card{padding:15px}.metrics{gap:5px}}
 </style>
 </head>
 <body>
 <main>
 <header>
 <div class="logo">BB</div>
-<div><h1>LIVE BARA BLACK</h1><small>VIRTUAL IDENTITY</small></div>
+<div><h1>LIVE BARA BLACK</h1><small>REALTIME VIRTUAL IDENTITY</small></div>
 </header>
 
 <section class="hero">
 <div class="muted">YOUR DIGITAL IDENTITY</div>
 <h2>Votre présence.<br><span>Votre avatar.</span></h2>
-<p class="muted">Créez votre identité virtuelle simplement.</p>
+<p class="muted">Votre identité virtuelle commence ici.</p>
 </section>
 
 <section class="card">
 <h3>01 · MON IMAGE</h3>
-<div class="preview" id="preview">
-<p class="muted">Votre image apparaîtra ici</p>
-</div>
+<div class="preview" id="photoPreview"><p class="muted">Votre image apparaîtra ici</p></div>
 <input id="imageInput" type="file" accept="image/*" hidden>
 <div class="actions">
 <button id="addImage">＋ Ajouter mon image</button>
@@ -72,19 +75,25 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 <option value="masculine">Voix masculine</option>
 <option value="deep">Voix grave</option>
 </select>
-<p class="muted">Sélection du profil vocal. La transformation en direct sera ajoutée avec le moteur vocal.</p>
+<p class="muted">La transformation vocale en direct sera ajoutée avec le moteur vocal.</p>
 </section>
 
 <section class="card">
-<h3>03 · MA CAMÉRA</h3>
-<div class="preview" id="cameraPreview">
-<p class="muted">Aperçu de votre caméra</p>
+<h3>03 · SUIVI CORPOREL EN DIRECT</h3>
+<div class="camera-stage" id="cameraStage">
+<p class="muted" id="cameraPlaceholder" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>
 </div>
 <div class="actions">
-<button id="cameraOn">Activer la caméra</button>
+<button id="cameraOn">Activer caméra et suivi</button>
 <button class="secondary" id="cameraOff">Arrêter</button>
 </div>
-<p class="status" id="cameraStatus">Caméra non activée</p>
+<div class="metrics">
+<div class="metric"><strong id="bodyPoints">0/33</strong><span>Points détectés</span></div>
+<div class="metric"><strong id="bodyState">OFF</strong><span>Suivi corporel</span></div>
+<div class="metric"><strong id="bodyFps">0</strong><span>Images / seconde</span></div>
+</div>
+<p class="status" id="cameraStatus">Caméra non activée.</p>
+<p class="muted">Le squelette violet représente les articulations repérées par la caméra.</p>
 </section>
 
 <section class="card">
@@ -98,75 +107,213 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 
 <section class="card">
 <h3>05 · MON AVATAR</h3>
-<p class="muted">Votre espace est prêt pour accueillir le moteur d'animation et de traitement vocal.</p>
-<button class="big" id="start">DÉMARRER MON AVATAR</button>
-<p class="status" id="mainStatus">En attente de configuration</p>
+<p class="muted">Le suivi corporel constitue la première étape du moteur d'animation. La reproduction des mouvements sur un avatar 2D ou 3D reste à développer.</p>
+<button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
+<p class="status" id="mainStatus">En attente de configuration.</p>
 </section>
 
 <footer>LIVE BARA BLACK · BLACK / ELECTRIC VIOLET</footer>
 </main>
 
-<script>
+<script type="module">
+import {
+ FilesetResolver,
+ PoseLandmarker,
+ DrawingUtils
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
 const $=id=>document.getElementById(id);
-let cameraStream=null,micStream=null,imageUrl=null;
+
+let photoUrl=null;
+let cameraStream=null;
+let micStream=null;
+let landmarker=null;
+let animationFrame=null;
+let lastVideoTime=-1;
+let frameCount=0;
+let lastFpsTime=0;
+
+const connections=[
+[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],
+[9,10],[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],
+[17,19],[12,14],[14,16],[16,18],[16,20],[16,22],[18,20],
+[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],
+[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
+];
 
 $('addImage').onclick=()=>$('imageInput').click();
 
 $('imageInput').onchange=()=>{
  const file=$('imageInput').files[0];
- if(!file)return;
- if(!file.type.startsWith('image/'))return;
- if(imageUrl)URL.revokeObjectURL(imageUrl);
- imageUrl=URL.createObjectURL(file);
+ if(!file || !file.type.startsWith('image/'))return;
+ if(photoUrl)URL.revokeObjectURL(photoUrl);
+ photoUrl=URL.createObjectURL(file);
  const img=document.createElement('img');
- img.src=imageUrl;
- img.alt='Votre image';
- $('preview').replaceChildren(img);
- $('imageStatus').textContent='Image importée · proportions conservées';
+ img.src=photoUrl;
+ img.alt='Image de référence';
+ $('photoPreview').replaceChildren(img);
+ $('imageStatus').textContent='Image importée avec succès.';
 };
 
 $('removeImage').onclick=()=>{
- if(imageUrl)URL.revokeObjectURL(imageUrl);
- imageUrl=null;
+ if(photoUrl)URL.revokeObjectURL(photoUrl);
+ photoUrl=null;
  $('imageInput').value='';
- $('preview').innerHTML='<p class="muted">Votre image apparaîtra ici</p>';
+ $('photoPreview').innerHTML='<p class="muted">Votre image apparaîtra ici</p>';
  $('imageStatus').textContent='Aucune image sélectionnée';
 };
 
-$('cameraOn').onclick=async()=>{
- try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
-  const video=document.createElement('video');
-  video.autoplay=true;video.muted=true;video.playsInline=true;
-  video.srcObject=cameraStream;
-  $('cameraPreview').replaceChildren(video);
-  $('cameraStatus').textContent='Caméra active';
- }catch(e){$('cameraStatus').textContent='Accès refusé ou caméra indisponible';}
-};
+async function loadPoseModel(){
+ if(landmarker)return landmarker;
+ $('cameraStatus').textContent='Chargement du moteur de suivi corporel…';
+ const vision=await FilesetResolver.forVisionTasks(
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+ );
+ landmarker=await PoseLandmarker.createFromOptions(vision,{
+  baseOptions:{
+   modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+   delegate:'CPU'
+  },
+  runningMode:'VIDEO',
+  numPoses:1,
+  minPoseDetectionConfidence:0.5,
+  minPosePresenceConfidence:0.5,
+  minTrackingConfidence:0.5
+ });
+ return landmarker;
+}
 
-$('cameraOff').onclick=()=>{
+function drawPose(result,canvas,ctx){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const poses=result.landmarks||[];
+ if(!poses.length){
+  $('bodyPoints').textContent='0/33';
+  $('bodyState').textContent='RECHERCHE';
+  return;
+ }
+ const points=poses[0];
+ $('bodyPoints').textContent=points.filter(p=>p.visibility===undefined||p.visibility>0.4).length+'/33';
+ $('bodyState').textContent='ACTIF';
+
+ ctx.lineWidth=4;
+ ctx.strokeStyle='#bd79ff';
+ ctx.fillStyle='#f2c9ff';
+ for(const [a,b] of connections){
+  const p=points[a],q=points[b];
+  if(!p||!q)continue;
+  if((p.visibility??1)<0.35||(q.visibility??1)<0.35)continue;
+  ctx.beginPath();
+  ctx.moveTo(p.x*canvas.width,p.y*canvas.height);
+  ctx.lineTo(q.x*canvas.width,q.y*canvas.height);
+  ctx.stroke();
+ }
+ for(const p of points){
+  if((p.visibility??1)<0.35)continue;
+  ctx.beginPath();
+  ctx.arc(p.x*canvas.width,p.y*canvas.height,5,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function stopCamera(){
+ if(animationFrame)cancelAnimationFrame(animationFrame);
+ animationFrame=null;
  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
  cameraStream=null;
- $('cameraPreview').innerHTML='<p class="muted">Aperçu de votre caméra</p>';
- $('cameraStatus').textContent='Caméra arrêtée';
-};
+ $('cameraStage').innerHTML='<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>';
+ $('bodyPoints').textContent='0/33';
+ $('bodyState').textContent='OFF';
+ $('bodyFps').textContent='0';
+ $('cameraStatus').textContent='Caméra arrêtée.';
+}
+
+async function startCamera(){
+ try{
+  stopCamera();
+  $('cameraStatus').textContent='Demande d’accès à la caméra…';
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},
+   audio:false
+  });
+
+  const video=document.createElement('video');
+  video.autoplay=true;
+  video.muted=true;
+  video.playsInline=true;
+  video.srcObject=cameraStream;
+
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');
+
+  $('cameraStage').replaceChildren(video,canvas);
+  await video.play();
+
+  $('cameraStatus').textContent='Initialisation du suivi corporel…';
+  await loadPoseModel();
+
+  canvas.width=video.videoWidth||640;
+  canvas.height=video.videoHeight||480;
+  const drawing=new DrawingUtils(ctx);
+
+  function detect(){
+   if(!cameraStream)return;
+   if(video.readyState>=2 && video.currentTime!==lastVideoTime){
+    lastVideoTime=video.currentTime;
+    try{
+     const result=landmarker.detectForVideo(video,performance.now());
+     drawPose(result,canvas,ctx);
+     frameCount++;
+     const now=performance.now();
+     if(now-lastFpsTime>=1000){
+      $('bodyFps').textContent=String(frameCount);
+      frameCount=0;
+      lastFpsTime=now;
+     }
+    }catch(e){
+     $('cameraStatus').textContent='Erreur pendant la détection.';
+    }
+   }
+   animationFrame=requestAnimationFrame(detect);
+  }
+  $('cameraStatus').textContent='Suivi corporel en direct activé.';
+  detect();
+ }catch(error){
+  stopCamera();
+  $('cameraStatus').textContent='Impossible de démarrer : vérifiez Internet et les autorisations caméra. '+(error.message||'');
+ }
+}
+
+$('cameraOn').onclick=startCamera;
+$('cameraOff').onclick=stopCamera;
 
 $('micOn').onclick=async()=>{
  try{
   micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-  $('micStatus').textContent='Microphone actif · Autorisation accordée';
- }catch(e){$('micStatus').textContent='Accès refusé ou microphone indisponible';}
+  $('micStatus').textContent='Microphone actif · Autorisation accordée.';
+ }catch(e){
+  $('micStatus').textContent='Accès au microphone refusé ou indisponible.';
+ }
 };
 
 $('micOff').onclick=()=>{
  if(micStream)micStream.getTracks().forEach(t=>t.stop());
  micStream=null;
- $('micStatus').textContent='Microphone arrêté';
+ $('micStatus').textContent='Microphone arrêté.';
 };
 
-$('start').onclick=()=>{
- $('mainStatus').textContent='Interface prête · Moteur avatar à connecter';
+$('startAvatar').onclick=()=>{
+ if(!cameraStream){
+  $('mainStatus').textContent='Activez d’abord la caméra et le suivi corporel.';
+  return;
+ }
+ $('mainStatus').textContent='Suivi corporel actif. Liaison avec le moteur d’avatar 3D à développer.';
 };
+
+window.addEventListener('pagehide',()=>{
+ if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+ if(micStream)micStream.getTracks().forEach(t=>t.stop());
+ if(animationFrame)cancelAnimationFrame(animationFrame);
+});
 </script>
 </body>
 </html>
