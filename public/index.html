@@ -1686,12 +1686,12 @@ async function startCamera() {
 
      frameCount++;
 
-     const now = performance.now();
+     const fpsNow = performance.now();
 
-     if (now - lastFpsTime >= 1000) {
+     if (fpsNow - lastFpsTime >= 1000) {
       $('bodyFps').textContent = String(frameCount);
       frameCount = 0;
-      lastFpsTime = now;
+      lastFpsTime = fpsNow;
      }
 
       $("recordStart").disabled = false;
