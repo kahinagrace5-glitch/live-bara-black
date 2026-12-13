@@ -53,16 +53,13 @@ small,.muted{color:var(--muted)}
  transition:border-color .2s ease,box-shadow .2s ease;
 }
 .card:focus-within{border-color:#7952a6;box-shadow:0 0 0 1px rgba(166,108,255,.12)}
-.studio-nav{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:11px 2px;background:rgba(9,7,17,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(166,108,255,.2);scrollbar-width:thin}
-.studio-nav a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:1px solid #49365f;border-radius:999px;background:#171020;color:#d8baff;font-size:12px;font-weight:700;white-space:nowrap}
+.studio-nav{display:flex;gap:10px;flex-wrap:wrap;padding:8px 0;margin:12px 0}
+.studio-nav a{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid #49365f;border-radius:12px;background:#171020;color:#d8baff;font-size:13px;font-weight:700}
 .studio-nav a:focus-visible,.studio-nav a:hover{outline:2px solid #bd8aff;outline-offset:2px;background:#2a1b3d}
-.studio-tip{display:flex;gap:11px;align-items:flex-start;margin:14px 0;padding:13px 15px;border:1px solid rgba(166,108,255,.24);border-radius:14px;background:rgba(37,25,55,.58)}
-.studio-tip>span{font-size:20px;color:#d8baff}
-.studio-tip p{margin:1px 0;color:#b8aec5;font-size:12px;line-height:1.6}
-.studio-tip strong{color:#fff}
+.studio-simple-tip{margin:8px 0 16px;color:#c5b8d5;font-size:13px;line-height:1.5}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 .camera-stage{min-height:260px}
-@media(min-width:800px){.camera-stage{min-height:380px}.studio-nav{border-radius:14px;border:1px solid rgba(166,108,255,.2);margin:10px 0}}
+@media(min-width:800px){.camera-stage{min-height:340px}}
 .preview{
  min-height:220px;
  background:#0b0911;
@@ -160,8 +157,8 @@ a{color:#d8baff;text-decoration:none}
 @media(max-width:520px){
  main{padding:12px}
  .card{padding:15px;scroll-margin-top:76px}
- .studio-nav{margin:0 -12px;padding:10px 12px}
- .studio-tip{margin:12px 0}
+ .studio-nav{gap:7px}
+ .studio-nav a{min-height:40px;padding:0 12px;font-size:12px}
  .camera-stage{min-height:230px}
  .metrics{gap:5px}
  .metric{padding:9px 5px}
@@ -202,20 +199,16 @@ a{color:#d8baff;text-decoration:none}
   <article class="feature-tile"><div class="feature-icon">♫</div><h3>Expérience vocale</h3><p>Choisissez un profil vocal. La transformation vocale en direct est une fonction à intégrer.</p><span>PACKS DE VOIX</span></article>
  </div>
 </section>
-<div class="studio-heading" id="studio"><span>ESPACE CRÉATIF</span><h2>Votre studio, en un seul endroit</h2><p>Suivez les étapes dans l’ordre. Vos réglages restent simples et accessibles sur mobile comme sur ordinateur.</p></div>
-<nav class="studio-nav" aria-label="Navigation du studio">
- <a href="#imageSection">01 · Image</a>
- <a href="#voiceSection">02 · Voix</a>
- <a href="#voiceSourceCard">03 · Source vocale</a>
- <a href="#trackingSection">04 · Suivi</a>
- <a href="#micSection">05 · Micro</a>
- <a href="#liveVoiceCard">06 · Direct</a>
- <a href="#avatarSection">07 · Avatar</a>
+<div class="studio-heading" id="studio"><span>ESPACE CRÉATIF</span><h2>Créez votre avatar facilement</h2><p>Seulement trois étapes : votre image, votre voix et votre caméra.</p></div>
+<nav class="studio-nav" aria-label="Les trois étapes">
+ <a href="#imageSection">1. Mon image</a>
+ <a href="#voiceSection">2. Ma voix</a>
+ <a href="#trackingSection">3. Ma caméra</a>
 </nav>
-<div class="studio-tip"><span>✦</span><p><strong>Conseil :</strong> commencez par importer votre image, réglez sa transparence, puis passez au suivi caméra.</p></div>
+<p class="studio-simple-tip">Commencez par votre image. Ensuite, choisissez une voix et activez la caméra.</p>
 
 <section class="card" id="imageSection">
- <h3>01 · MON IMAGE</h3>
+ <h3>1. AJOUTER MON IMAGE</h3>
  <div class="preview image-preview" id="photoPreview">
   <p class="muted">Votre image apparaîtra ici</p>
  </div>
@@ -234,7 +227,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card" id="voiceSection">
- <h3>02 · MON PACK DE VOIX</h3>
+ <h3>2. CHOISIR MA VOIX</h3>
  <label for="voice">Choisir une voix</label>
  <select id="voice">
   <option value="natural">Voix naturelle</option>
@@ -249,7 +242,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card" id="voiceSourceCard">
- <h3>03 · SOURCES POUR MON PROFIL VOCAL</h3>
+ <h3>Ajouter un exemple de voix (facultatif)</h3>
  <p class="muted">Importez un enregistrement audio ou une vidéo contenant la voix à utiliser comme référence. Les fichiers sont prévisualisés directement sur cet appareil.</p>
  <label for="voiceSourceInput">Importer un audio ou une vidéo</label>
  <input id="voiceSourceInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.webm" hidden>
@@ -290,7 +283,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card" id="trackingSection">
- <h3>04 · SUIVI CORPOREL ET VISAGE EN DIRECT</h3>
+ <h3>3. ACTIVER MA CAMÉRA</h3>
 
  <div class="camera-stage" id="cameraStage">
   <p class="muted" id="cameraPlaceholder"
@@ -367,7 +360,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card" id="micSection">
- <h3>05 · MON MICROPHONE</h3>
+ <h3>Tester mon microphone</h3>
  <div class="actions">
   <button id="micOn">Tester mon microphone</button>
   <button class="secondary" id="micOff">Arrêter</button>
@@ -377,7 +370,7 @@ a{color:#d8baff;text-decoration:none}
 
 
 <section class="card" id="liveVoiceCard">
- <h3>06 · TRANSFORMATION VOCALE EN DIRECT</h3>
+ <h3>Ma voix en direct</h3>
  <p class="muted">Préparation du trajet audio en temps réel : microphone → capture PCM → moteur RVC → sortie audio. Le moteur distant et le microphone virtuel ne sont pas encore connectés.</p>
  <label for="liveVoiceProfile">Profil vocal cible</label>
  <select id="liveVoiceProfile">
@@ -400,7 +393,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card" id="avatarSection">
- <h3>07 · MON AVATAR</h3>
+ <h3>Mon avatar</h3>
  <p class="muted">
   Le suivi corporel et facial est disponible dans cette version.
   Le remplacement réel du visage, l’avatar animé et la transformation vocale
