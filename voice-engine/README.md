@@ -1,52 +1,44 @@
-# LIVE BARA BLACK — préparation du moteur vocal
+# LIVE BARA BLACK — moteur vocal OpenVoice V2
 
-## Choix retenu
+## Ce qui existe dans le dépôt
 
-Le moteur candidat est **OpenVoice V2** (projet officiel : https://github.com/myshell-ai/OpenVoice).
-Le dépôt officiel annonce la prise en charge native du français et une licence MIT pour OpenVoice V1/V2.
+Un premier service Python FastAPI a été ajouté dans ce dossier :
 
-## Architecture prévue
+- `app.py` : routes `GET /health` et `POST /v1/voice/clone`.
+- `requirements.txt` : dépendances Python.
+- `Dockerfile` : image de démarrage du service.
+- `.gitignore` : empêche l'ajout des poids de modèles et des fichiers audio au dépôt.
 
-- Le site public reste léger : import audio/vidéo, aperçu, consentement et envoi uniquement après action explicite.
-- Le navigateur extrait la piste audio d'une vidéo lorsque le format est pris en charge.
-- Un service Python séparé exécutera OpenVoice V2. Le Worker Cloudflare ne doit pas tenter de charger PyTorch ou les poids du modèle.
-- Le Worker servira de passerelle sécurisée vers ce service lorsque son adresse sera configurée dans un secret.
-- Les fichiers temporaires devront être supprimés après traitement. Ne jamais enregistrer les échantillons vocaux dans D1 ni dans les journaux.
-- Les requêtes de clonage devront exiger une confirmation d'autorisation, une limite de taille/durée, une authentification et une limitation de débit.
+Le service demande une autorisation explicite (`consent=true`) et une clé Bearer (`VOICE_ENGINE_API_TOKEN`). Les fichiers de travail sont temporaires et le dossier est supprimé après traitement. L'API accepte un fichier audio ; pour une vidéo, le navigateur devra d'abord en extraire la piste sonore.
 
-## Préparation du service
+## État réel — important
 
-La documentation OpenVoice recommande un environnement Python (la procédure publiée utilise Python 3.9), l'installation du dépôt, puis pour V2 l'installation de MeloTTS et le téléchargement des checkpoints V2. Voir :
+**Le code est préparé, mais le clonage n'est pas encore opérationnel.** Aucun serveur n'est hébergé, aucun checkpoint OpenVoice V2 n'est installé et le site/Worker n'est pas encore relié à cette API. Sans les poids du modèle, `/health` indique `model_loaded: false` et la route de clonage répond qu'il manque le modèle.
+
+Le dépôt OpenVoice documente une installation Python, les checkpoints V2 et MeloTTS. OpenVoice V2 annonce le français parmi ses langues natives. Voir la documentation officielle :
 - https://github.com/myshell-ai/OpenVoice
 - https://github.com/myshell-ai/OpenVoice/blob/main/docs/USAGE.md
 - https://github.com/myshell-ai/OpenVoice/blob/main/demo_part3.ipynb
 
-Commandes de référence à adapter à l'hébergeur choisi :
+## Démarrage prévu sur un serveur de calcul
+
+Préparer un environnement Python 3.9, installer les dépendances du projet, installer les checkpoints officiels dans `checkpoints_v2/`, puis définir :
+
+- `VOICE_ENGINE_API_TOKEN` : secret long et aléatoire.
+- `OPENVOICE_MODEL_ROOT` : chemin du dossier des checkpoints (par défaut `./checkpoints_v2`).
+
+Lancer ensuite :
 
 ```bash
-conda create -n openvoice python=3.9
-conda activate openvoice
-git clone https://github.com/myshell-ai/OpenVoice.git
-cd OpenVoice
-pip install -e .
-pip install git+https://github.com/myshell-ai/MeloTTS.git
-python -m unidic download
+uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Télécharger ensuite les checkpoints OpenVoice V2 conformément à la documentation officielle et les conserver hors du dépôt Git.
+Ne pas exposer le port publiquement sans HTTPS, clé API, limites réseau et quotas. Le Dockerfile fournit seulement une base de conteneur ; il ne fournit ni GPU ni hébergement.
 
-## Contrat API envisagé (pas encore déployé)
+## Coût et appareils
 
-- `GET /health` : disponibilité du service et état du modèle, sans révéler de secrets.
-- `POST /v1/voice/clone` : audio de référence autorisé + texte à synthétiser + langue/paramètres pris en charge ; réponse audio généré.
-- Entrées acceptées : audio directement ou piste audio extraite côté navigateur depuis une vidéo.
-- Formats, durée et taille seront limités côté serveur. Rejeter les fichiers non audio après extraction.
-- Retourner des erreurs explicites si le modèle n'est pas chargé ou si le service est indisponible.
-
-## État réel
-
-**Préparation documentaire uniquement.** Aucun modèle n'est téléchargé, aucun serveur GPU n'est créé et aucune route de clonage n'est active. Le service nécessitera un hébergement de calcul ; le code open source est gratuit, mais le calcul distant peut ne pas l'être. Ne pas afficher « clonage activé » avant un test réel de bout en bout.
+Le code OpenVoice est open source, mais faire tourner PyTorch et les modèles demande des ressources de calcul. Un hébergement GPU gratuit et permanent ne peut pas être garanti. Le site web restera léger sur les téléphones ; le traitement vocal sera effectué sur un serveur distant lorsqu'un hébergement adapté sera disponible.
 
 ## Confidentialité et consentement
 
-Utiliser uniquement sa propre voix ou une voix dont l'autorisation explicite a été obtenue. Informer l'utilisateur avant tout transfert vers le serveur, transmettre uniquement après validation et supprimer les fichiers temporaires dès que possible.
+N'utiliser que sa propre voix ou une voix pour laquelle une autorisation explicite a été obtenue. Informer l'utilisateur avant tout transfert vers le serveur. Ne pas enregistrer les échantillons dans D1 ou dans les journaux. Ajouter une durée maximale et un contrôle renforcé des fichiers avant ouverture publique du service.
