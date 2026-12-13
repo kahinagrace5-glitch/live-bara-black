@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+checkpoints/
+checkpoints_v2/
+outputs/
+processed/
+*.wav
+*.mp3
+*.pth
+*.pt
