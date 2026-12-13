@@ -81,6 +81,10 @@ button.secondary{background:#241a32;border:1px solid #49365f}
 button:disabled{opacity:.5;cursor:wait}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .actions button{flex:1}
+.recording{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid #49365f;border-radius:13px;background:#151020}
+.recording .status{margin:0;flex:1;min-width:160px}
+.recording button{min-width:145px}
+.recording .is-recording{background:linear-gradient(110deg,#b72e75,#ed4f83)}
 label{display:block;margin:15px 0 8px;color:#ddd}
 select{
  width:100%;background:#21192e;color:white;
@@ -157,7 +161,8 @@ a{color:#d8baff;text-decoration:none}
  <h2 class="section-title">Votre identité. Vos possibilités.</h2>
  <div class="feature-grid">
   <article class="feature-tile"><div class="feature-icon">◉</div><h3>Identité visuelle</h3><p>Importez une image de référence et préparez votre identité virtuelle.</p><span>PHOTO DE RÉFÉRENCE</span></article>
-  <article class="feature-tile"><div class="feature-icon">⌁</div><h3>Suivi en direct</h3><p>Détection du visage, des expressions et des mouvements corporels avec votre caméra.</p><span>CAMÉRA &amp; MOUVEMENT</span></article>
+  <article class="feature-tile"><div class="feature-icon">⌁</div><h3>Suivi en direct</h3><p>Détection du visage, des expressions et des mouvements corporels avec votre caméra.</p><span>DISPONIBLE · TRAITEMENT LOCAL</span></article>
+  <article class="feature-tile"><div class="feature-icon">▣</div><h3>Capture vidéo</h3><p>Enregistrez localement votre aperçu caméra avec les tracés de suivi, sans envoyer votre vidéo sur un serveur.</p><span>ENREGISTREMENT LOCAL</span></article>
   <article class="feature-tile"><div class="feature-icon">♫</div><h3>Expérience vocale</h3><p>Choisissez un profil vocal. La transformation vocale en direct est une fonction à intégrer.</p><span>PACKS DE VOIX</span></article>
  </div>
 </section>
@@ -204,6 +209,11 @@ a{color:#d8baff;text-decoration:none}
  <div class="actions">
   <button id="cameraOn">Activer caméra et suivi</button>
   <button class="secondary" id="cameraOff">Arrêter</button>
+ </div>
+ <div class="recording">
+  <button id="recordStart" class="secondary" disabled>● Enregistrer</button>
+  <button id="recordStop" class="secondary" disabled>Arrêter et sauvegarder</button>
+  <p class="status" id="recordStatus">L’enregistrement reste sur votre appareil.</p>
  </div>
 
  <h4>Suivi corporel</h4>
@@ -293,6 +303,10 @@ const INFERENCE_INTERVAL_MS = 125;
 let frameCount = 0;
 let lastFpsTime = 0;
 let cameraStarting = false;
+let mediaRecorder = null;
+let recordingChunks = [];
+let recordingCanvas = null;
+let recordingFrame = null;
 
 const connections = [
  [0,1],[1,2],[2,3],[3,7],
@@ -523,7 +537,81 @@ function drawFace(result, canvas, ctx) {
 
 /* ARRÊT DE LA CAMÉRA */
 
+function stopRecording(save = false) {
+ if (recordingFrame !== null) {
+  cancelAnimationFrame(recordingFrame);
+  recordingFrame = null;
+ }
+ if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+ if (!save) {
+  recordingChunks = [];
+  $("recordStatus").textContent = "Enregistrement arrêté.";
+ }
+ $("recordStart").disabled = !cameraStream;
+ $("recordStop").disabled = true;
+ $("recordStart").classList.remove("is-recording");
+}
+
+function startRecording() {
+ if (!cameraStream || mediaRecorder?.state === "recording") return;
+ if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+  $("recordStatus").textContent = "L’enregistrement vidéo n’est pas pris en charge par ce navigateur.";
+  return;
+ }
+ const video = $("cameraStage").querySelector("video");
+ const overlay = $("cameraStage").querySelector("canvas");
+ if (!video || !overlay) return;
+ recordingCanvas = document.createElement("canvas");
+ recordingCanvas.width = video.videoWidth || 640;
+ recordingCanvas.height = video.videoHeight || 480;
+ const out = recordingCanvas.getContext("2d");
+ const stream = recordingCanvas.captureStream(20);
+ const mime = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+ try {
+  mediaRecorder = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+ } catch (error) {
+  $("recordStatus").textContent = "Impossible de démarrer l’enregistrement sur cet appareil.";
+  return;
+ }
+ recordingChunks = [];
+ mediaRecorder.ondataavailable = event => { if (event.data.size) recordingChunks.push(event.data); };
+ mediaRecorder.onstop = () => {
+  stream.getTracks().forEach(track => track.stop());
+  if (!recordingChunks.length) return;
+  const blob = new Blob(recordingChunks, {type:mediaRecorder.mimeType || "video/webm"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "LIVE-BARA-BLACK-" + new Date().toISOString().replace(/[:.]/g,"-") + ".webm";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("recordStatus").textContent = "Vidéo sauvegardée sur votre appareil.";
+  recordingChunks = [];
+ };
+ mediaRecorder.start(1000);
+ $("recordStart").disabled = true;
+ $("recordStop").disabled = false;
+ $("recordStart").classList.add("is-recording");
+ $("recordStatus").textContent = "Enregistrement en cours · aperçu et tracés inclus.";
+ const paint = () => {
+  if (mediaRecorder?.state !== "recording") return;
+  out.save();
+  out.clearRect(0,0,recordingCanvas.width,recordingCanvas.height);
+  out.translate(recordingCanvas.width,0);
+  out.scale(-1,1);
+  out.drawImage(video,0,0,recordingCanvas.width,recordingCanvas.height);
+  out.drawImage(overlay,0,0,recordingCanvas.width,recordingCanvas.height);
+  out.restore();
+  recordingFrame = requestAnimationFrame(paint);
+ };
+ paint();
+}
+
+$("recordStart").onclick = startRecording;
+$("recordStop").onclick = () => stopRecording(true);
+
 function stopCamera() {
+ stopRecording(false);
  if (animationFrame !== null) {
   cancelAnimationFrame(animationFrame);
   animationFrame = null;
@@ -654,6 +742,7 @@ async function startCamera() {
       lastFpsTime = now;
      }
 
+      $("recordStart").disabled = false;
       $('cameraStatus').textContent =
        'Caméra active · Suivi léger du corps et du visage.';
      } catch (error) {
@@ -739,6 +828,7 @@ $('startAvatar').onclick = () => {
 /* NETTOYAGE */
 
 window.addEventListener('pagehide', () => {
+ stopRecording(false);
  if (cameraStream) {
   cameraStream.getTracks().forEach(track => track.stop());
  }
