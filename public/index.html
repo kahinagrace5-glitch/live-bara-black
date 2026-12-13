@@ -49,7 +49,20 @@ small,.muted{color:var(--muted)}
  border-radius:20px;
  padding:19px;
  margin:15px 0;
+ scroll-margin-top:88px;
+ transition:border-color .2s ease,box-shadow .2s ease;
 }
+.card:focus-within{border-color:#7952a6;box-shadow:0 0 0 1px rgba(166,108,255,.12)}
+.studio-nav{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:11px 2px;background:rgba(9,7,17,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(166,108,255,.2);scrollbar-width:thin}
+.studio-nav a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:1px solid #49365f;border-radius:999px;background:#171020;color:#d8baff;font-size:12px;font-weight:700;white-space:nowrap}
+.studio-nav a:focus-visible,.studio-nav a:hover{outline:2px solid #bd8aff;outline-offset:2px;background:#2a1b3d}
+.studio-tip{display:flex;gap:11px;align-items:flex-start;margin:14px 0;padding:13px 15px;border:1px solid rgba(166,108,255,.24);border-radius:14px;background:rgba(37,25,55,.58)}
+.studio-tip>span{font-size:20px;color:#d8baff}
+.studio-tip p{margin:1px 0;color:#b8aec5;font-size:12px;line-height:1.6}
+.studio-tip strong{color:#fff}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+.camera-stage{min-height:260px}
+@media(min-width:800px){.camera-stage{min-height:380px}.studio-nav{border-radius:14px;border:1px solid rgba(166,108,255,.2);margin:10px 0}}
 .preview{
  min-height:220px;
  background:#0b0911;
@@ -146,7 +159,10 @@ a{color:#d8baff;text-decoration:none}
 
 @media(max-width:520px){
  main{padding:12px}
- .card{padding:15px}
+ .card{padding:15px;scroll-margin-top:76px}
+ .studio-nav{margin:0 -12px;padding:10px 12px}
+ .studio-tip{margin:12px 0}
+ .camera-stage{min-height:230px}
  .metrics{gap:5px}
  .metric{padding:9px 5px}
  .metric strong{font-size:16px}
@@ -186,9 +202,19 @@ a{color:#d8baff;text-decoration:none}
   <article class="feature-tile"><div class="feature-icon">♫</div><h3>Expérience vocale</h3><p>Choisissez un profil vocal. La transformation vocale en direct est une fonction à intégrer.</p><span>PACKS DE VOIX</span></article>
  </div>
 </section>
-<div class="studio-heading" id="studio"><span>ESPACE CRÉATIF</span><h2>Préparez votre expérience</h2><p>Configurez votre image, votre voix et vos autorisations caméra.</p></div>
+<div class="studio-heading" id="studio"><span>ESPACE CRÉATIF</span><h2>Votre studio, en un seul endroit</h2><p>Suivez les étapes dans l’ordre. Vos réglages restent simples et accessibles sur mobile comme sur ordinateur.</p></div>
+<nav class="studio-nav" aria-label="Navigation du studio">
+ <a href="#imageSection">01 · Image</a>
+ <a href="#voiceSection">02 · Voix</a>
+ <a href="#voiceSourceCard">03 · Source vocale</a>
+ <a href="#trackingSection">04 · Suivi</a>
+ <a href="#micSection">05 · Micro</a>
+ <a href="#liveVoiceCard">06 · Direct</a>
+ <a href="#avatarSection">07 · Avatar</a>
+</nav>
+<div class="studio-tip"><span>✦</span><p><strong>Conseil :</strong> commencez par importer votre image, réglez sa transparence, puis passez au suivi caméra.</p></div>
 
-<section class="card">
+<section class="card" id="imageSection">
  <h3>01 · MON IMAGE</h3>
  <div class="preview image-preview" id="photoPreview">
   <p class="muted">Votre image apparaîtra ici</p>
@@ -207,7 +233,7 @@ a{color:#d8baff;text-decoration:none}
  <p class="status" id="imageStatus">Aucune image sélectionnée</p>
 </section>
 
-<section class="card">
+<section class="card" id="voiceSection">
  <h3>02 · MON PACK DE VOIX</h3>
  <label for="voice">Choisir une voix</label>
  <select id="voice">
@@ -263,7 +289,7 @@ a{color:#d8baff;text-decoration:none}
  </div>
 </section>
 
-<section class="card">
+<section class="card" id="trackingSection">
  <h3>04 · SUIVI CORPOREL ET VISAGE EN DIRECT</h3>
 
  <div class="camera-stage" id="cameraStage">
@@ -340,7 +366,7 @@ a{color:#d8baff;text-decoration:none}
  </p>
 </section>
 
-<section class="card">
+<section class="card" id="micSection">
  <h3>05 · MON MICROPHONE</h3>
  <div class="actions">
   <button id="micOn">Tester mon microphone</button>
@@ -373,7 +399,7 @@ a{color:#d8baff;text-decoration:none}
  <p class="muted">Pour envoyer la voix vers WhatsApp ou une autre application, il faudra encore un moteur RVC hébergé et, selon l'appareil, une application compagnon avec microphone virtuel. La capture seule ne crée pas ce périphérique.</p>
 </section>
 
-<section class="card">
+<section class="card" id="avatarSection">
  <h3>07 · MON AVATAR</h3>
  <p class="muted">
   Le suivi corporel et facial est disponible dans cette version.
