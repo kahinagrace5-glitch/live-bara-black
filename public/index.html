@@ -57,6 +57,13 @@ small,.muted{color:var(--muted)}
 .studio-nav a{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid #49365f;border-radius:12px;background:#171020;color:#d8baff;font-size:13px;font-weight:700}
 .studio-nav a:focus-visible,.studio-nav a:hover{outline:2px solid #bd8aff;outline-offset:2px;background:#2a1b3d}
 .studio-simple-tip{margin:8px 0 16px;color:#c5b8d5;font-size:13px;line-height:1.5}
+.simple-extra{margin:12px 0;padding:13px 15px;border:1px solid rgba(166,108,255,.24);border-radius:14px;background:#15101e}
+.simple-extra summary{cursor:pointer;color:#d8baff;font-size:14px;font-weight:700;line-height:1.5}
+.simple-extra summary::marker{color:#b78aff}
+.simple-extra-content{padding-top:14px}
+.simple-extra-content .recording{margin-top:8px}
+.camera-options{margin-top:14px}
+#liveVoiceCard[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 .camera-stage{min-height:260px}
 @media(min-width:800px){.camera-stage{min-height:340px}}
@@ -236,13 +243,14 @@ a{color:#d8baff;text-decoration:none}
   <option value="deep">Voix grave</option>
  </select>
  <p class="muted">
-  Le choix du profil vocal est disponible.
-  La transformation vocale en direct nécessitera un moteur spécialisé.
+  Choisissez simplement le profil qui vous plaît. La création d'une voix clonée et sa transformation en direct seront ajoutées lorsque le moteur vocal sera prêt.
  </p>
+ <p class="status">Clonage vocal : en préparation.</p>
 </section>
 
-<section class="card" id="voiceSourceCard">
- <h3>Ajouter un exemple de voix (facultatif)</h3>
+<details class="simple-extra" id="voiceSourceCard">
+ <summary>Ajouter un exemple de voix (facultatif)</summary>
+ <div class="simple-extra-content">
  <p class="muted">Importez un enregistrement audio ou une vidéo contenant la voix à utiliser comme référence. Les fichiers sont prévisualisés directement sur cet appareil.</p>
  <label for="voiceSourceInput">Importer un audio ou une vidéo</label>
  <input id="voiceSourceInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.webm" hidden>
@@ -280,7 +288,8 @@ a{color:#d8baff;text-decoration:none}
   <p class="status" style="margin:0">État : moteur non connecté. Il faudra héberger le modèle sur un service de calcul séparé avant de pouvoir créer une voix clonée. Le navigateur et le Worker Cloudflare actuels ne suffisent pas à exécuter ce modèle.</p>
   <p class="muted" style="margin:8px 0 0"><a href="https://github.com/myshell-ai/OpenVoice" target="_blank" rel="noopener noreferrer">Consulter le projet OpenVoice officiel ↗</a></p>
  </div>
-</section>
+</div>
+</details>
 
 <section class="card" id="trackingSection">
  <h3>3. ACTIVER MA CAMÉRA</h3>
@@ -296,6 +305,9 @@ a{color:#d8baff;text-decoration:none}
   <button id="cameraOn">Activer caméra et suivi</button>
   <button class="secondary" id="cameraOff">Arrêter</button>
  </div>
+ <details class="simple-extra camera-options">
+  <summary>Options supplémentaires (enregistrement et suivi détaillé)</summary>
+  <div class="simple-extra-content">
  <div class="recording">
   <button id="recordStart" class="secondary" disabled>● Enregistrer</button>
   <button id="recordStop" class="secondary" disabled>Arrêter et sauvegarder</button>
@@ -352,6 +364,8 @@ a{color:#d8baff;text-decoration:none}
   </div>
  </div>
 
+  </div>
+ </details>
  <p class="status" id="cameraStatus">Caméra non activée.</p>
  <p class="muted">
   Les tracés violets représentent les points du corps et les contours
@@ -359,17 +373,18 @@ a{color:#d8baff;text-decoration:none}
  </p>
 </section>
 
-<section class="card" id="micSection">
- <h3>Tester mon microphone</h3>
- <div class="actions">
-  <button id="micOn">Tester mon microphone</button>
-  <button class="secondary" id="micOff">Arrêter</button>
+<details class="simple-extra" id="micSection">
+ <summary>Tester mon microphone (facultatif)</summary>
+ <div class="simple-extra-content">
+  <div class="actions">
+   <button id="micOn">Tester mon microphone</button>
+   <button class="secondary" id="micOff">Arrêter</button>
+  </div>
+  <p class="status" id="micStatus">Microphone non activé</p>
  </div>
- <p class="status" id="micStatus">Microphone non activé</p>
-</section>
+</details>
 
-
-<section class="card" id="liveVoiceCard">
+<section class="card" id="liveVoiceCard" hidden>
  <h3>Ma voix en direct</h3>
  <p class="muted">Préparation du trajet audio en temps réel : microphone → capture PCM → moteur RVC → sortie audio. Le moteur distant et le microphone virtuel ne sont pas encore connectés.</p>
  <label for="liveVoiceProfile">Profil vocal cible</label>
