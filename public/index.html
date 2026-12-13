@@ -1188,50 +1188,7 @@ function drawFace(result, canvas, ctx) {
  /* IMAGE PERSONNELLE : elle suit la position et l’inclinaison du visage */
  drawPhotoAvatarFace(points, canvas, ctx);
 
- /* Effets de suivi facial au-dessus de l’image personnelle */
- drawLiveAvatar(points, canvas, ctx, result);
-
- ctx.save();
- ctx.lineWidth = 2.5;
- ctx.strokeStyle = '#ed80ff';
- ctx.fillStyle = '#e8b5ff';
-
- const groups = [
-  FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
-  FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
-  FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
-  FaceLandmarker.FACE_LANDMARKS_LIPS
- ];
-
- for (const group of groups) {
-  if (!group) continue;
-
-  ctx.beginPath();
-
-  for (const connection of group) {
-   const a = points[connection.start];
-   const b = points[connection.end];
-
-   if (!a || !b) continue;
-
-   ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
-   ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
-  }
-
-  ctx.stroke();
- }
-
- /* Quelques points du visage */
- for (const index of [1,33,133,263,362,61,291,13,14]) {
-  const p = points[index];
-  if (!p) continue;
-
-  ctx.beginPath();
-  ctx.arc(p.x * canvas.width, p.y * canvas.height, 3, 0, Math.PI * 2);
-  ctx.fill();
- }
-
- ctx.restore();
+ /* L’image personnelle reste visible sans grille technique par-dessus. */
 
  /* Expressions faciales détectées */
  const categories = result.faceBlendshapes?.[0]?.categories || [];
@@ -1260,9 +1217,11 @@ function drawFace(result, canvas, ctx) {
   $('avatarLiveExpression').textContent = liveText[expression] || 'Visage suivi en direct';
  }
  if ($('avatarLiveDetail')) {
-  $('avatarLiveDetail').textContent = photoAvatarImage
-   ? 'Ton image suit la position de ton visage. Les repères lumineux réagissent à tes expressions.'
-   : 'La caméra suit ton visage. Ajoute ta photo pour la relier au suivi.';
+  $('avatarLiveDetail').textContent = !photoAvatarImage
+   ? 'La caméra suit ton visage. Ajoute ta photo pour la relier au suivi.'
+   : !photoSourceFaceLandmarks
+    ? 'Ton visage n’a pas été reconnu dans la photo. Essaie un portrait de face, bien éclairé.'
+    : 'Ton image personnelle suit les repères de ton visage et reproduit les variations détectées en direct.';
  }
 
  /* Orientation horizontale approximative */
