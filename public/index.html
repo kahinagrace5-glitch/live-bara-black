@@ -236,6 +236,11 @@ a{color:#d8baff;text-decoration:none}
   <div class="metric"><strong id="legState">OFF</strong><span>Jambes et genoux</span></div>
   <div class="metric"><strong id="footState">OFF</strong><span>Pieds et chevilles</span></div>
  </div>
+ <div class="metrics">
+  <div class="metric"><strong id="gestureState">—</strong><span>Geste détecté</span></div>
+  <div class="metric"><strong id="motionState">—</strong><span>Mouvement</span></div>
+  <div class="metric"><strong id="poseQuality">0%</strong><span>Visibilité du corps</span></div>
+ </div>
  <p class="muted">Les indicateurs passent en actif lorsque les repères correspondants sont visibles par la caméra. Les pieds sont suivis par les chevilles, talons et pointes des pieds.</p>
 
  <label for="avatarStyle">Effet visuel de l’avatar</label>
@@ -362,6 +367,7 @@ let lastInferenceTime = 0;
 const INFERENCE_INTERVAL_MS = 125;
 let frameCount = 0;
 let lastFpsTime = 0;
+let previousPoseForMotion = null;
 let cameraStarting = false;
 let mediaRecorder = null;
 let recordingChunks = [];
@@ -492,6 +498,32 @@ function drawPose(result, canvas, ctx) {
  $('armState').textContent = armsVisible >= 4 ? 'ACTIFS' : (armsVisible ? 'PARTIEL' : '—');
  $('legState').textContent = legsVisible >= 4 ? 'ACTIVES' : (legsVisible ? 'PARTIEL' : '—');
  $('footState').textContent = feetVisible >= 4 ? 'VISIBLES' : (feetVisible ? 'PARTIEL' : '—');
+ $('poseQuality').textContent = Math.round(visible / 33 * 100) + '%';
+
+ const leftWristUp = isVisible(15) && isVisible(11) && points[15].y < points[11].y - 0.04;
+ const rightWristUp = isVisible(16) && isVisible(12) && points[16].y < points[12].y - 0.04;
+ const leftHandNearHead = isVisible(15) && isVisible(0) && Math.abs(points[15].y-points[0].y) < 0.16;
+ const rightHandNearHead = isVisible(16) && isVisible(0) && Math.abs(points[16].y-points[0].y) < 0.16;
+ let gesture = 'Aucun';
+ if (leftWristUp && rightWristUp) gesture = 'Deux bras levés';
+ else if (leftWristUp || rightWristUp) gesture = 'Bras levé';
+ else if (leftHandNearHead || rightHandNearHead) gesture = 'Main près du visage';
+ $('gestureState').textContent = gesture;
+
+ const motionIndices = [11,12,13,14,15,16,23,24,25,26,27,28];
+ const currentPose = motionIndices.map(i => points[i] && isVisible(i) ? [points[i].x,points[i].y] : null);
+ let movement = 'Stable';
+ if (previousPoseForMotion) {
+  let total = 0, count = 0;
+  currentPose.forEach((p,i) => {
+   const old = previousPoseForMotion[i];
+   if (p && old) { total += Math.hypot(p[0]-old[0],p[1]-old[1]); count++; }
+  });
+  const averageShift = count ? total/count : 0;
+  if (averageShift > 0.018) movement = 'En mouvement';
+ }
+ previousPoseForMotion = currentPose;
+ $('motionState').textContent = movement;
 
  $('bodyPoints').textContent = visible + '/33';
  $('bodyState').textContent = 'ACTIF';
@@ -884,6 +916,10 @@ function stopCamera() {
  $('armState').textContent = 'OFF';
  $('legState').textContent = 'OFF';
  $('footState').textContent = 'OFF';
+ $('gestureState').textContent = '—';
+ $('motionState').textContent = '—';
+ $('poseQuality').textContent = '0%';
+ previousPoseForMotion = null;
  $('faceState').textContent = 'OFF';
  $('handState').textContent = 'OFF';
  $('faceExpression').textContent = '—';
