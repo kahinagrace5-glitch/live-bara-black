@@ -1126,7 +1126,7 @@ function drawPhotoAvatarFace(points, canvas, ctx) {
  ctx.beginPath();
  ctx.ellipse(0, 0, smoothedPhotoFace.rx, smoothedPhotoFace.ry, 0, 0, Math.PI * 2);
  ctx.clip();
- ctx.drawImage(image, sx, sy, side, side,
+ ctx.drawImage(image, sx, sy, sw, sh,
                -smoothedPhotoFace.rx, -smoothedPhotoFace.ry,
                smoothedPhotoFace.rx * 2, smoothedPhotoFace.ry * 2);
  ctx.restore();
