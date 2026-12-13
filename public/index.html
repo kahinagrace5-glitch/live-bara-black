@@ -244,6 +244,8 @@ let poseLandmarker = null;
 let faceLandmarker = null;
 let animationFrame = null;
 let lastVideoTime = -1;
+let lastInferenceTime = 0;
+const INFERENCE_INTERVAL_MS = 125;
 let frameCount = 0;
 let lastFpsTime = 0;
 let cameraStarting = false;
@@ -523,8 +525,9 @@ async function startCamera() {
   const stream = await navigator.mediaDevices.getUserMedia({
    video: {
     facingMode: 'user',
-    width: { ideal: 640 },
-    height: { ideal: 480 }
+    width: { ideal: 480, max: 640 },
+    height: { ideal: 360, max: 480 },
+    frameRate: { ideal: 15, max: 20 }
    },
    audio: false
   });
@@ -560,6 +563,7 @@ async function startCamera() {
   canvas.height = video.videoHeight || 480;
 
   lastVideoTime = -1;
+  lastInferenceTime = 0;
   frameCount = 0;
   lastFpsTime = performance.now();
 
@@ -574,9 +578,12 @@ async function startCamera() {
     video.currentTime !== lastVideoTime
    ) {
     lastVideoTime = video.currentTime;
+    const now = performance.now();
 
-    try {
-     const timestamp = performance.now();
+    if (now - lastInferenceTime >= INFERENCE_INTERVAL_MS) {
+     lastInferenceTime = now;
+     try {
+      const timestamp = now;
 
      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -603,11 +610,12 @@ async function startCamera() {
       lastFpsTime = now;
      }
 
-     $('cameraStatus').textContent =
-      'Caméra active · Analyse corporelle et faciale en direct.';
-    } catch (error) {
-     $('cameraStatus').textContent =
-      'Analyse en cours de récupération…';
+      $('cameraStatus').textContent =
+       'Caméra active · Suivi léger du corps et du visage.';
+     } catch (error) {
+      $('cameraStatus').textContent =
+       'Analyse en cours de récupération…';
+     }
     }
    }
 
