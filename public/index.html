@@ -1539,7 +1539,7 @@ async function startCamera() {
   $('cameraStatus').textContent =
    'Recherche du visage et des mouvements…';
 
-  function detect() {
+  async function detect() {
    if (cameraStream !== stream) return;
 
    if (
