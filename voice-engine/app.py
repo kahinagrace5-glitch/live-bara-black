@@ -1,4 +1,5 @@
 import os
+import asyncio
 import shutil
 import tempfile
 from pathlib import Path
@@ -144,31 +145,80 @@ async def clone_voice(
 @app.websocket("/ws/audio")
 async def realtime_audio(websocket: WebSocket):
     """
-    Reserved real-time PCM endpoint.
-    It deliberately refuses audio until an RVC streaming worker is installed.
-    It never echoes raw microphone audio as if it were converted.
+    Binary protocol:
+      1) JSON handshake: {"token": "...", "consent": true, "format": "pcm_s16le", "sample_rate": 48000, "frame_samples": 2048}
+      2) Binary frames: exactly 2048 mono PCM16 samples (4096 bytes)
+      3) Binary response: same frame size, converted audio only
+    A configured adapter is required. Without one, no microphone audio is accepted.
     """
     await websocket.accept()
+    engine = None
     try:
         handshake = await websocket.receive_json()
         if not API_TOKEN or handshake.get("token") != API_TOKEN:
-            await websocket.send_json({"type": "error", "code": "UNAUTHORIZED", "message": "Session non autorisée."})
+            await websocket.send_json({"type": "error", "code": "UNAUTHORIZED"})
             await websocket.close(code=4401)
             return
         if handshake.get("consent") is not True:
-            await websocket.send_json({"type": "error", "code": "CONSENT_REQUIRED", "message": "Autorisation explicite de la voix requise."})
+            await websocket.send_json({"type": "error", "code": "CONSENT_REQUIRED"})
             await websocket.close(code=4403)
             return
+        if (
+            handshake.get("format") != "pcm_s16le"
+            or handshake.get("sample_rate") != 48000
+            or handshake.get("frame_samples") != 2048
+        ):
+            await websocket.send_json({"type": "error", "code": "UNSUPPORTED_AUDIO_FORMAT"})
+            await websocket.close(code=4400)
+            return
+
+        factory_path = os.getenv("RVC_ENGINE_FACTORY", "")
+        if not factory_path or ":" not in factory_path:
+            await websocket.send_json({
+                "type": "error",
+                "code": "REALTIME_ENGINE_NOT_CONFIGURED",
+                "message": "Aucun adaptateur RVC temps réel n'est configuré. Aucun audio n'a été traité."
+            })
+            await websocket.close(code=1013)
+            return
+
+        import importlib
+        module_name, factory_name = factory_path.split(":", 1)
+        factory = getattr(importlib.import_module(module_name), factory_name)
+        engine = factory()
         await websocket.send_json({
-            "type": "error",
-            "code": "REALTIME_ENGINE_NOT_CONFIGURED",
-            "message": "Le protocole microphone est réservé, mais le moteur RVC temps réel n'est pas encore installé. Aucun audio ne sera traité."
+            "type": "ready",
+            "format": "pcm_s16le",
+            "sample_rate": 48000,
+            "frame_samples": 2048
         })
-        await websocket.close(code=1013)
+
+        while True:
+            frame = await websocket.receive_bytes()
+            if len(frame) != 4096:
+                await websocket.send_json({"type": "error", "code": "INVALID_FRAME_SIZE"})
+                await websocket.close(code=4400)
+                return
+            # Sequential processing bounds memory and prevents a growing latency queue.
+            converted = await asyncio.to_thread(engine.convert_frame, frame)
+            if not isinstance(converted, (bytes, bytearray)) or len(converted) != 4096:
+                await websocket.send_json({"type": "error", "code": "INVALID_ENGINE_OUTPUT"})
+                await websocket.close(code=1011)
+                return
+            await websocket.send_bytes(bytes(converted))
     except WebSocketDisconnect:
         return
-    except Exception:
+    except Exception as exc:
         try:
+            await websocket.send_json({"type": "error", "code": "STREAM_FAILED", "message": type(exc).__name__})
             await websocket.close(code=1011)
         except Exception:
             pass
+    finally:
+        if engine is not None:
+            close = getattr(engine, "close", None)
+            if callable(close):
+                try:
+                    await asyncio.to_thread(close)
+                except Exception:
+                    pass
