@@ -496,6 +496,7 @@ let frameCount = 0;
 let lastFpsTime = 0;
 let previousPoseForMotion = null;
 let smoothedBodyLandmarks = null;
+let smoothedHandLandmarks = [];
 let cameraStarting = false;
 let mediaRecorder = null;
 let recordingChunks = [];
@@ -1057,10 +1058,30 @@ function drawHands(result, canvas, ctx) {
  const hands = result?.landmarks || [];
  const fingerChains = [[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]];
  const colors = ['#8feaff','#d9a2ff'];
- let detected = 0;
- hands.forEach((hand, handIndex) => {
+ const blend = 0.4;
+ if (!hands.length) {
+  smoothedHandLandmarks = [];
+  $('handState').textContent = 'RECHERCHE';
+  return;
+ }
+ if (smoothedHandLandmarks.length !== hands.length) {
+  smoothedHandLandmarks = hands.map(hand => hand.map(p => ({...p})));
+ } else {
+  hands.forEach((hand, handIndex) => {
+   if (!smoothedHandLandmarks[handIndex] || smoothedHandLandmarks[handIndex].length !== hand.length) {
+    smoothedHandLandmarks[handIndex] = hand.map(p => ({...p}));
+    return;
+   }
+   hand.forEach((p,index) => {
+    const old=smoothedHandLandmarks[handIndex][index];
+    old.x+=(p.x-old.x)*blend;
+    old.y+=(p.y-old.y)*blend;
+    if(p.z!==undefined) old.z=(old.z??p.z)+(p.z-(old.z??p.z))*blend;
+   });
+  });
+ }
+ smoothedHandLandmarks.forEach((hand, handIndex) => {
   if (!hand?.length) return;
-  detected++;
   ctx.save(); ctx.lineWidth = 3;
   ctx.strokeStyle = colors[handIndex % colors.length];
   ctx.fillStyle = '#f4d7ff'; ctx.shadowColor = colors[handIndex % colors.length]; ctx.shadowBlur = 7;
@@ -1076,7 +1097,7 @@ function drawHands(result, canvas, ctx) {
   for (const p of hand) { ctx.beginPath(); ctx.arc(p.x*canvas.width,p.y*canvas.height,3.2,0,Math.PI*2); ctx.fill(); }
   ctx.restore();
  });
- $('handState').textContent = detected ? detected + '/2' : 'RECHERCHE';
+ $('handState').textContent = smoothedHandLandmarks.length + '/2';
 }
 
 /* CONSTRUCTION DU MAILLAGE FACIAL POUR DEFORMER LA PHOTO */
