@@ -96,6 +96,31 @@ select{
 .metric span{font-size:11px;color:#aaa0b8}
 .big{width:100%;margin-top:12px}
 footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
+a{color:#d8baff;text-decoration:none}
+.public-hero{position:relative;overflow:hidden;padding:54px 22px 48px;margin:8px 0 24px;border:1px solid rgba(166,108,255,.24);border-radius:26px;background:radial-gradient(ellipse at 80% 15%,rgba(166,108,255,.22),transparent 48%),linear-gradient(145deg,rgba(31,20,48,.94),rgba(12,10,19,.96))}
+.public-hero:after{content:"BB";position:absolute;right:5%;bottom:-62px;font-size:clamp(130px,26vw,230px);font-weight:900;letter-spacing:-18px;color:rgba(199,151,255,.045);pointer-events:none}
+.eyebrow,.section-kicker,.studio-heading>span{font-size:10px;letter-spacing:2.5px;color:#c8a2ff;font-weight:700}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b78aff;box-shadow:0 0 12px #b78aff;margin-right:8px}
+.public-hero h2{font-size:clamp(32px,7vw,56px);line-height:1.08;letter-spacing:-1.6px;margin:20px 0 14px;max-width:700px}
+.public-hero h2 span{background:linear-gradient(90deg,#d8baff,#a66cff,#e48af4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-copy{max-width:560px;color:#b8aec5;line-height:1.7;margin:0 auto 22px}
+.hero-actions{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;position:relative;z-index:1}
+.hero-actions button{min-width:210px}
+.hero-actions a{font-size:13px}
+.hero-note{margin-top:22px;color:#81768f;font-size:11px;letter-spacing:.3px}
+.feature-section{padding:28px 0 14px;text-align:center}
+.section-title{font-size:clamp(23px,5vw,32px);margin:10px 0 22px}
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
+.feature-tile{background:linear-gradient(145deg,#191326,#100d18);border:1px solid #38264c;border-radius:17px;padding:17px;min-height:190px}
+.feature-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#2a1b3d;color:#d5b3ff;font-size:22px;margin-bottom:13px}
+.feature-tile h3{font-size:15px;margin:0 0 8px}
+.feature-tile p{font-size:12px;line-height:1.6;color:#aaa0b8;margin:0 0 15px}
+.feature-tile span{font-size:9px;letter-spacing:1.4px;color:#c49aff}
+.studio-heading{text-align:center;padding:34px 8px 8px}
+.studio-heading h2{font-size:25px;margin:9px 0}
+.studio-heading p{color:#aaa0b8;font-size:13px}
+@media(max-width:650px){.feature-grid{grid-template-columns:1fr}.feature-tile{min-height:0}.public-hero{padding:40px 17px}.hero-actions{flex-direction:column}.hero-actions button{width:100%}.hero-actions a{padding:6px}}
+
 @media(max-width:520px){
  main{padding:12px}
  .card{padding:15px}
@@ -117,11 +142,26 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
  </div>
 </header>
 
-<section class="hero">
- <div class="muted">YOUR DIGITAL IDENTITY</div>
- <h2>Votre présence.<br><span>Votre avatar.</span></h2>
- <p class="muted">Votre identité virtuelle commence ici.</p>
+<section class="hero public-hero">
+ <div class="eyebrow"><span class="live-dot"></span> IDENTITÉ NUMÉRIQUE · STUDIO IA</div>
+ <h2>Changez de présence.<br><span>Exprimez votre identité.</span></h2>
+ <p class="hero-copy">Préparez votre identité virtuelle, explorez le suivi facial et corporel, et découvrez l’expérience LIVE BARA BLACK.</p>
+ <div class="hero-actions">
+  <button id="goStudio">DÉCOUVRIR LE STUDIO <span aria-hidden="true">↗</span></button>
+  <a href="#features">Découvrir les fonctionnalités</a>
+ </div>
+ <div class="hero-note">Une expérience en évolution · Transparence sur les fonctions disponibles</div>
 </section>
+<section class="feature-section" id="features">
+ <div class="section-kicker">L’EXPÉRIENCE LIVE BARA BLACK</div>
+ <h2 class="section-title">Votre identité. Vos possibilités.</h2>
+ <div class="feature-grid">
+  <article class="feature-tile"><div class="feature-icon">◉</div><h3>Identité visuelle</h3><p>Importez une image de référence et préparez votre identité virtuelle.</p><span>PHOTO DE RÉFÉRENCE</span></article>
+  <article class="feature-tile"><div class="feature-icon">⌁</div><h3>Suivi en direct</h3><p>Détection du visage, des expressions et des mouvements corporels avec votre caméra.</p><span>CAMÉRA &amp; MOUVEMENT</span></article>
+  <article class="feature-tile"><div class="feature-icon">♫</div><h3>Expérience vocale</h3><p>Choisissez un profil vocal. La transformation vocale en direct est une fonction à intégrer.</p><span>PACKS DE VOIX</span></article>
+ </div>
+</section>
+<div class="studio-heading" id="studio"><span>ESPACE CRÉATIF</span><h2>Préparez votre expérience</h2><p>Configurez votre image, votre voix et vos autorisations caméra.</p></div>
 
 <section class="card">
  <h3>01 · MON IMAGE</h3>
@@ -217,9 +257,10 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 <section class="card">
  <h3>05 · MON AVATAR</h3>
  <p class="muted">
-  Le suivi corporel et facial est disponible.
-  La liaison avec un avatar animé et la transformation réelle du visage
-  restent des étapes distinctes à développer.
+  Le suivi corporel et facial est disponible dans cette version.
+  Le remplacement réel du visage, l’avatar animé et la transformation vocale
+  en direct sont encore en développement. Nous afficherons leur disponibilité
+  uniquement lorsqu’ils seront réellement opérationnels.
  </p>
  <button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
  <p class="status" id="mainStatus">En attente de configuration.</p>
@@ -236,6 +277,9 @@ import {
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const $ = id => document.getElementById(id);
+$('goStudio').addEventListener('click', () => {
+ document.getElementById('studio').scrollIntoView({behavior:'smooth',block:'start'});
+});
 
 let photoUrl = null;
 let cameraStream = null;
