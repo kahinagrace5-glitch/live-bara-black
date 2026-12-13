@@ -477,6 +477,8 @@ $('goStudio').addEventListener('click', () => {
 
 let photoUrl = null;
 let photoAvatarImage = null;
+let photoFaceLandmarker = null;
+let photoSourceFaceBounds = null;
 let smoothedPhotoFace = null;
 let cameraStream = null;
 let micStream = null;
@@ -712,7 +714,8 @@ $('imageInput').onchange = () => {
  photoUrl = URL.createObjectURL(file);
  photoAvatarImage = new Image();
  photoAvatarImage.onload = () => {
-  $('imageStatus').textContent = 'Image prête : elle suivra la position et l’inclinaison de votre visage lorsque le suivi caméra sera actif.';
+  $('imageStatus').textContent = 'Photo chargée. Repérage du visage…';
+  preparePhotoFace(photoAvatarImage);
  };
  photoAvatarImage.src = photoUrl;
 
@@ -729,6 +732,7 @@ $('removeImage').onclick = () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  photoUrl = null;
  photoAvatarImage = null;
+ photoSourceFaceBounds = null;
  smoothedPhotoFace = null;
  $('imageInput').value = '';
  $('imageOpacity').value = '100';
@@ -1046,6 +1050,41 @@ function drawHands(result, canvas, ctx) {
  $('handState').textContent = detected ? detected + '/2' : 'RECHERCHE';
 }
 
+/* DETECTION DU VISAGE DANS LA PHOTO IMPORTEE */
+async function preparePhotoFace(image) {
+ photoSourceFaceBounds = null;
+ if (!image || !image.complete || !image.naturalWidth) return;
+ try {
+  if (!photoFaceLandmarker) {
+   const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+   );
+   photoFaceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+    baseOptions: {
+     modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+     delegate:'CPU'
+    },
+    runningMode:'IMAGE',
+    numFaces:1,
+    minFaceDetectionConfidence:0.45,
+    minFacePresenceConfidence:0.45
+   });
+  }
+  const result = photoFaceLandmarker.detect(image);
+  const landmarks = result.faceLandmarks?.[0];
+  if (!landmarks?.length) return;
+  const xs=landmarks.map(p=>p.x), ys=landmarks.map(p=>p.y);
+  const minX=Math.max(0,Math.min(...xs)-0.10);
+  const maxX=Math.min(1,Math.max(...xs)+0.10);
+  const minY=Math.max(0,Math.min(...ys)-0.13);
+  const maxY=Math.min(1,Math.max(...ys)+0.10);
+  photoSourceFaceBounds={x:minX,y:minY,width:maxX-minX,height:maxY-minY};
+  if ($('imageStatus')) $('imageStatus').textContent='Visage repéré dans ta photo. Le cadrage personnalisé est prêt.';
+ } catch(error) {
+  if ($('imageStatus')) $('imageStatus').textContent='Photo importée. Le cadrage automatique du visage n’a pas pu démarrer sur cet appareil.';
+ }
+}
+
 /* IMAGE PERSONNELLE SUIVIE PAR LE VISAGE */
 function drawPhotoAvatarFace(points, canvas, ctx) {
  if (!photoAvatarImage || !photoAvatarImage.complete || !photoAvatarImage.naturalWidth) return;
@@ -1073,9 +1112,11 @@ function drawPhotoAvatarFace(points, canvas, ctx) {
  smoothedPhotoFace.angle += angleDelta * smoothing;
 
  const image = photoAvatarImage;
- const side = Math.min(image.naturalWidth, image.naturalHeight);
- const sx = (image.naturalWidth - side) / 2;
- const sy = (image.naturalHeight - side) / 2;
+ const bounds = photoSourceFaceBounds;
+ const sx = bounds ? bounds.x * image.naturalWidth : (image.naturalWidth - Math.min(image.naturalWidth,image.naturalHeight)) / 2;
+ const sy = bounds ? bounds.y * image.naturalHeight : (image.naturalHeight - Math.min(image.naturalWidth,image.naturalHeight)) / 2;
+ const sw = bounds ? bounds.width * image.naturalWidth : Math.min(image.naturalWidth,image.naturalHeight);
+ const sh = bounds ? bounds.height * image.naturalHeight : Math.min(image.naturalWidth,image.naturalHeight);
  const opacity = Number($('imageOpacity')?.value ?? 100) / 100;
 
  ctx.save();
