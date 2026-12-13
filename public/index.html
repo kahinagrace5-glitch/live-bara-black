@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -99,6 +100,8 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
  main{padding:12px}
  .card{padding:15px}
  .metrics{gap:5px}
+ .metric{padding:9px 5px}
+ .metric strong{font-size:16px}
 }
 </style>
 </head>
@@ -149,11 +152,12 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 </section>
 
 <section class="card">
- <h3>03 · SUIVI CORPOREL EN DIRECT</h3>
+ <h3>03 · SUIVI CORPOREL ET VISAGE EN DIRECT</h3>
 
  <div class="camera-stage" id="cameraStage">
-  <p class="muted" id="cameraPlaceholder" style="text-align:center;padding:85px 10px">
-   Activez la caméra pour détecter vos mouvements.
+  <p class="muted" id="cameraPlaceholder"
+     style="text-align:center;padding:85px 10px">
+   Activez la caméra pour détecter votre visage et vos mouvements.
   </p>
  </div>
 
@@ -162,6 +166,7 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
   <button class="secondary" id="cameraOff">Arrêter</button>
  </div>
 
+ <h4>Suivi corporel</h4>
  <div class="metrics">
   <div class="metric">
    <strong id="bodyPoints">0/33</strong>
@@ -169,7 +174,7 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
   </div>
   <div class="metric">
    <strong id="bodyState">OFF</strong>
-   <span>Suivi corporel</span>
+   <span>Corps</span>
   </div>
   <div class="metric">
    <strong id="bodyFps">0</strong>
@@ -177,9 +182,26 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
   </div>
  </div>
 
+ <h4>Suivi du visage</h4>
+ <div class="metrics">
+  <div class="metric">
+   <strong id="faceState">OFF</strong>
+   <span>Visage</span>
+  </div>
+  <div class="metric">
+   <strong id="faceExpression">—</strong>
+   <span>Expression</span>
+  </div>
+  <div class="metric">
+   <strong id="faceDirection">—</strong>
+   <span>Orientation</span>
+  </div>
+ </div>
+
  <p class="status" id="cameraStatus">Caméra non activée.</p>
  <p class="muted">
-  Le squelette violet représente les articulations repérées par la caméra.
+  Les tracés violets représentent les points du corps et les contours
+  du visage détectés par la caméra.
  </p>
 </section>
 
@@ -195,9 +217,9 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 <section class="card">
  <h3>05 · MON AVATAR</h3>
  <p class="muted">
-  Le suivi corporel permet de détecter tes mouvements.
-  La reproduction de ces mouvements sur un avatar animé
-  sera la prochaine étape du développement.
+  Le suivi corporel et facial est disponible.
+  La liaison avec un avatar animé et la transformation réelle du visage
+  restent des étapes distinctes à développer.
  </p>
  <button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
  <p class="status" id="mainStatus">En attente de configuration.</p>
@@ -209,7 +231,8 @@ footer{text-align:center;color:#81768f;font-size:11px;padding:25px}
 <script type="module">
 import {
  FilesetResolver,
- PoseLandmarker
+ PoseLandmarker,
+ FaceLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const $ = id => document.getElementById(id);
@@ -217,7 +240,8 @@ const $ = id => document.getElementById(id);
 let photoUrl = null;
 let cameraStream = null;
 let micStream = null;
-let landmarker = null;
+let poseLandmarker = null;
+let faceLandmarker = null;
 let animationFrame = null;
 let lastVideoTime = -1;
 let frameCount = 0;
@@ -265,39 +289,54 @@ $('removeImage').onclick = () => {
  $('imageStatus').textContent = 'Aucune image sélectionnée';
 };
 
-/* CHARGEMENT DU MOTEUR CORPOREL */
+/* CHARGEMENT DES MOTEURS */
 
-async function loadPoseModel() {
- if (landmarker) return landmarker;
+async function loadModels() {
+ if (poseLandmarker && faceLandmarker) return;
 
  $('cameraStatus').textContent =
-  'Chargement du moteur de suivi corporel…';
+  'Chargement des moteurs de suivi du corps et du visage…';
 
  const vision = await FilesetResolver.forVisionTasks(
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
  );
 
- landmarker = await PoseLandmarker.createFromOptions(vision, {
-  baseOptions: {
-   modelAssetPath:
-    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-   delegate: 'CPU'
-  },
-  runningMode: 'VIDEO',
-  numPoses: 1,
-  minPoseDetectionConfidence: 0.5,
-  minPosePresenceConfidence: 0.5,
-  minTrackingConfidence: 0.5
- });
+ if (!poseLandmarker) {
+  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+   baseOptions: {
+    modelAssetPath:
+     'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+    delegate: 'CPU'
+   },
+   runningMode: 'VIDEO',
+   numPoses: 1,
+   minPoseDetectionConfidence: 0.5,
+   minPosePresenceConfidence: 0.5,
+   minTrackingConfidence: 0.5
+  });
+ }
 
- return landmarker;
+ if (!faceLandmarker) {
+  faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+   baseOptions: {
+    modelAssetPath:
+     'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+    delegate: 'CPU'
+   },
+   runningMode: 'VIDEO',
+   numFaces: 1,
+   minFaceDetectionConfidence: 0.5,
+   minFacePresenceConfidence: 0.5,
+   minTrackingConfidence: 0.5,
+   outputFaceBlendshapes: true,
+   outputFacialTransformationMatrixes: true
+  });
+ }
 }
 
-/* DESSIN DU SQUELETTE */
+/* SQUELETTE CORPOREL */
 
 function drawPose(result, canvas, ctx) {
- ctx.clearRect(0, 0, canvas.width, canvas.height);
-
  const poses = result.landmarks || [];
 
  if (!poses.length) {
@@ -337,12 +376,102 @@ function drawPose(result, canvas, ctx) {
   if ((p.visibility ?? 1) < 0.35) continue;
 
   ctx.beginPath();
-  ctx.arc(
-   p.x * canvas.width,
-   p.y * canvas.height,
-   5, 0, Math.PI * 2
-  );
+  ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
   ctx.fill();
+ }
+}
+
+/* SUIVI DU VISAGE */
+
+function drawFace(result, canvas, ctx) {
+ const faces = result.faceLandmarks || [];
+
+ if (!faces.length) {
+  $('faceState').textContent = 'RECHERCHE';
+  $('faceExpression').textContent = '—';
+  $('faceDirection').textContent = '—';
+  return;
+ }
+
+ const points = faces[0];
+ $('faceState').textContent = 'ACTIF';
+
+ ctx.save();
+ ctx.lineWidth = 2.5;
+ ctx.strokeStyle = '#ed80ff';
+ ctx.fillStyle = '#e8b5ff';
+
+ const groups = [
+  FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
+  FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
+  FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
+  FaceLandmarker.FACE_LANDMARKS_LIPS
+ ];
+
+ for (const group of groups) {
+  if (!group) continue;
+
+  ctx.beginPath();
+
+  for (const connection of group) {
+   const a = points[connection.start];
+   const b = points[connection.end];
+
+   if (!a || !b) continue;
+
+   ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+   ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+  }
+
+  ctx.stroke();
+ }
+
+ /* Quelques points du visage */
+ for (const index of [1,33,133,263,362,61,291,13,14]) {
+  const p = points[index];
+  if (!p) continue;
+
+  ctx.beginPath();
+  ctx.arc(p.x * canvas.width, p.y * canvas.height, 3, 0, Math.PI * 2);
+  ctx.fill();
+ }
+
+ ctx.restore();
+
+ /* Expressions faciales détectées */
+ const categories = result.faceBlendshapes?.[0]?.categories || [];
+
+ const score = name =>
+  categories.find(item => item.categoryName === name)?.score || 0;
+
+ const smile = (score('mouthSmileLeft') + score('mouthSmileRight')) / 2;
+ const mouthOpen = score('jawOpen');
+ const blink = (score('eyeBlinkLeft') + score('eyeBlinkRight')) / 2;
+
+ let expression = 'Neutre';
+
+ if (smile > 0.45) expression = 'Sourire';
+ else if (mouthOpen > 0.45) expression = 'Bouche ouverte';
+ else if (blink > 0.65) expression = 'Yeux fermés';
+
+ $('faceExpression').textContent = expression;
+
+ /* Orientation horizontale approximative */
+ const leftEye = points[33];
+ const rightEye = points[263];
+ const nose = points[1];
+
+ if (leftEye && rightEye && nose) {
+  const center = (leftEye.x + rightEye.x) / 2;
+  const difference = nose.x - center;
+
+  if (difference > 0.035) {
+   $('faceDirection').textContent = 'Gauche';
+  } else if (difference < -0.035) {
+   $('faceDirection').textContent = 'Droite';
+  } else {
+   $('faceDirection').textContent = 'Centre';
+  }
  }
 }
 
@@ -359,18 +488,21 @@ function stopCamera() {
   cameraStream = null;
  }
 
- const stage = $('cameraStage');
- stage.innerHTML =
-  '<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter vos mouvements.</p>';
+ $('cameraStage').innerHTML =
+  '<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter votre visage et vos mouvements.</p>';
 
  $('bodyPoints').textContent = '0/33';
  $('bodyState').textContent = 'OFF';
  $('bodyFps').textContent = '0';
+ $('faceState').textContent = 'OFF';
+ $('faceExpression').textContent = '—';
+ $('faceDirection').textContent = '—';
+
  $('cameraStatus').textContent = 'Caméra arrêtée.';
  lastVideoTime = -1;
 }
 
-/* DÉMARRAGE CAMÉRA ET SUIVI */
+/* DÉMARRAGE CAMÉRA */
 
 async function startCamera() {
  if (cameraStarting) return;
@@ -381,6 +513,10 @@ async function startCamera() {
  stopCamera();
 
  try {
+  if (!navigator.mediaDevices?.getUserMedia) {
+   throw new Error('Caméra non disponible dans ce navigateur.');
+  }
+
   $('cameraStatus').textContent =
    'Demande d’autorisation caméra…';
 
@@ -403,7 +539,6 @@ async function startCamera() {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
 
-  /* Installer la vidéo dans la page AVANT de la lancer */
   $('cameraStage').replaceChildren(video, canvas);
 
   video.srcObject = stream;
@@ -417,10 +552,7 @@ async function startCamera() {
 
   await video.play();
 
-  $('cameraStatus').textContent =
-   'Préparation du moteur de détection…';
-
-  await loadPoseModel();
+  await loadModels();
 
   if (cameraStream !== stream) return;
 
@@ -432,7 +564,7 @@ async function startCamera() {
   lastFpsTime = performance.now();
 
   $('cameraStatus').textContent =
-   'Recherche de tes mouvements…';
+   'Recherche du visage et des mouvements…';
 
   function detect() {
    if (cameraStream !== stream) return;
@@ -444,12 +576,22 @@ async function startCamera() {
     lastVideoTime = video.currentTime;
 
     try {
-     const result = landmarker.detectForVideo(
+     const timestamp = performance.now();
+
+     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+     const poseResult = poseLandmarker.detectForVideo(
       video,
-      performance.now()
+      timestamp
      );
 
-     drawPose(result, canvas, ctx);
+     const faceResult = faceLandmarker.detectForVideo(
+      video,
+      timestamp
+     );
+
+     drawPose(poseResult, canvas, ctx);
+     drawFace(faceResult, canvas, ctx);
 
      frameCount++;
 
@@ -462,10 +604,10 @@ async function startCamera() {
      }
 
      $('cameraStatus').textContent =
-      'Caméra active · Analyse corporelle en direct.';
+      'Caméra active · Analyse corporelle et faciale en direct.';
     } catch (error) {
      $('cameraStatus').textContent =
-      'Détection en cours de récupération…';
+      'Analyse en cours de récupération…';
     }
    }
 
@@ -484,8 +626,10 @@ async function startCamera() {
    '<p class="muted" style="text-align:center;padding:85px 10px">Caméra non disponible. Réessayez.</p>';
 
   $('bodyState').textContent = 'ERREUR';
+  $('faceState').textContent = 'ERREUR';
+
   $('cameraStatus').textContent =
-   'Erreur : ' + (error.message || 'Vérifiez la connexion Internet et les autorisations caméra.');
+   'Erreur : ' + (error.message || 'Vérifiez Internet et les autorisations caméra.');
  } finally {
   cameraStarting = false;
   $('cameraOn').disabled = false;
@@ -526,12 +670,18 @@ $('micOff').onclick = () => {
 $('startAvatar').onclick = () => {
  if (!cameraStream) {
   $('mainStatus').textContent =
-   'Activez d’abord la caméra et le suivi corporel.';
+   'Activez d’abord la caméra et le suivi.';
+  return;
+ }
+
+ if ($('faceState').textContent !== 'ACTIF') {
+  $('mainStatus').textContent =
+   'Placez votre visage devant la caméra.';
   return;
  }
 
  $('mainStatus').textContent =
-  'Détection corporelle active. Le moteur de liaison avec l’avatar reste à développer.';
+  'Suivi du corps et du visage actif. La liaison avec l’avatar animé reste à développer.';
 };
 
 /* NETTOYAGE */
@@ -548,8 +698,9 @@ window.addEventListener('pagehide', () => {
  if (animationFrame !== null) {
   cancelAnimationFrame(animationFrame);
  }
+
+ if (photoUrl) URL.revokeObjectURL(photoUrl);
 });
 </script>
 </body>
 </html>
-
