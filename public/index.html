@@ -409,6 +409,10 @@ a{color:#d8baff;text-decoration:none}
 
 <section class="card" id="avatarSection">
  <h3>Mon avatar</h3>
+ <div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
+  <strong id="avatarLiveExpression">En attente de ta caméra</strong>
+  <p class="muted" id="avatarLiveDetail" style="margin:5px 0 0">Ajoute ton image et active le suivi pour voir les réactions détectées.</p>
+ </div>
  <p class="muted">
   Le suivi corporel et facial est disponible dans cette version.
   Le remplacement réel du visage, l’avatar animé et la transformation vocale
@@ -1096,6 +1100,8 @@ function drawFace(result, canvas, ctx) {
   $('faceState').textContent = 'RECHERCHE';
   $('faceExpression').textContent = '—';
   $('faceDirection').textContent = '—';
+  if ($('avatarLiveExpression')) $('avatarLiveExpression').textContent = 'Visage non détecté';
+  if ($('avatarLiveDetail')) $('avatarLiveDetail').textContent = 'Place ton visage face à la caméra et garde-le visible.';
   return;
  }
 
@@ -1167,6 +1173,20 @@ function drawFace(result, canvas, ctx) {
  else if (blink > 0.65) expression = 'Yeux fermés';
 
  $('faceExpression').textContent = expression;
+ if ($('avatarLiveExpression')) {
+  const liveText = {
+   'Sourire':'Ton sourire est détecté 😊',
+   'Bouche ouverte':'Mouvement de bouche détecté',
+   'Yeux fermés':'Clignement des yeux détecté',
+   'Neutre':'Visage suivi en direct'
+  };
+  $('avatarLiveExpression').textContent = liveText[expression] || 'Visage suivi en direct';
+ }
+ if ($('avatarLiveDetail')) {
+  $('avatarLiveDetail').textContent = photoAvatarImage
+   ? 'Ton image suit la position de ton visage. Les repères lumineux réagissent à tes expressions.'
+   : 'La caméra suit ton visage. Ajoute ta photo pour la relier au suivi.';
+ }
 
  /* Orientation horizontale approximative */
  const leftEye = points[33];
