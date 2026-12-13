@@ -12,6 +12,12 @@ from fastapi.responses import FileResponse
 from melo.api import TTS
 from openvoice import se_extractor
 from openvoice.api import ToneColorConverter
+from realtime_protocol import (
+    FRAME_BYTES,
+    is_valid_engine_output,
+    is_valid_pcm_frame,
+    validate_handshake,
+)
 
 APP_NAME = "LIVE BARA BLACK Voice Engine"
 MODEL_ROOT = Path(os.getenv("OPENVOICE_MODEL_ROOT", "./checkpoints_v2"))
@@ -165,30 +171,13 @@ async def realtime_audio(websocket: WebSocket):
     engine = None
     try:
         handshake = await websocket.receive_json()
-        if not isinstance(handshake, dict):
-            await websocket.send_json({"type": "error", "code": "INVALID_HANDSHAKE"})
-            await websocket.close(code=4400)
-            return
-        supplied_token = handshake.get("token")
-        if (
-            not API_TOKEN
-            or not isinstance(supplied_token, str)
-            or not hmac.compare_digest(supplied_token, API_TOKEN)
-        ):
-            await websocket.send_json({"type": "error", "code": "UNAUTHORIZED"})
-            await websocket.close(code=4401)
-            return
-        if handshake.get("consent") is not True:
-            await websocket.send_json({"type": "error", "code": "CONSENT_REQUIRED"})
-            await websocket.close(code=4403)
-            return
-        if (
-            handshake.get("format") != "pcm_s16le"
-            or handshake.get("sample_rate") != 48000
-            or handshake.get("frame_samples") != 2048
-        ):
-            await websocket.send_json({"type": "error", "code": "UNSUPPORTED_AUDIO_FORMAT"})
-            await websocket.close(code=4400)
+        handshake_error = validate_handshake(handshake, API_TOKEN)
+        if handshake_error:
+            await websocket.send_json({"type": "error", "code": handshake_error})
+            close_code = 4401 if handshake_error == "UNAUTHORIZED" else (
+                4403 if handshake_error == "CONSENT_REQUIRED" else 4400
+            )
+            await websocket.close(code=close_code)
             return
 
         factory_path = os.getenv("RVC_ENGINE_FACTORY", "")
@@ -214,13 +203,13 @@ async def realtime_audio(websocket: WebSocket):
 
         while True:
             frame = await websocket.receive_bytes()
-            if len(frame) != 4096:
+            if not is_valid_pcm_frame(frame):
                 await websocket.send_json({"type": "error", "code": "INVALID_FRAME_SIZE"})
                 await websocket.close(code=4400)
                 return
             # Sequential processing bounds memory and prevents a growing latency queue.
             converted = await asyncio.to_thread(engine.convert_frame, frame)
-            if not isinstance(converted, (bytes, bytearray)) or len(converted) != 4096:
+            if not is_valid_engine_output(converted):
                 await websocket.send_json({"type": "error", "code": "INVALID_ENGINE_OUTPUT"})
                 await websocket.close(code=1011)
                 return
