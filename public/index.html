@@ -227,7 +227,10 @@ a{color:#d8baff;text-decoration:none}
  <div id="extractedAudioPreview" style="margin-top:12px"></div>
  <div class="actions">
   <button id="checkVoiceSource" class="secondary" type="button">Vérifier mon fichier vocal</button>
+  <button id="checkVoiceEngine" class="secondary" type="button">Tester mon appareil pour le clonage</button>
  </div>
+ <div id="voiceEngineStatus" class="status" aria-live="polite">Le moteur de clonage n’est pas encore installé. Vous pouvez vérifier si votre appareil dispose de l’accélération nécessaire.</div>
+ <p class="muted">Certains moteurs locaux demandent plusieurs gigaoctets de téléchargement et une puce graphique compatible. Le test ci-dessous vérifie uniquement les capacités du navigateur ; il ne garantit pas que le clonage fonctionnera.</p>
  <div class="metrics" id="voiceFileMetrics" hidden>
   <div class="metric"><strong id="voiceDuration">—</strong><span>Durée</span></div>
   <div class="metric"><strong id="voiceFileSize">—</strong><span>Taille</span></div>
@@ -453,6 +456,32 @@ $('voiceSourceInput').onchange = () => {
  $('voiceSourceStatus').textContent = (isAudio ? 'Audio' : 'Vidéo') + ' importé : ' + file.name + ' · ' + sizeMb + ' Mo. Prévisualisation locale prête.';
 };
 
+$('checkVoiceEngine').onclick = async () => {
+ const status = $('voiceEngineStatus');
+ status.textContent = 'Vérification des capacités de cet appareil…';
+ const hasGpu = !!navigator.gpu;
+ let adapter = null;
+ let features = [];
+ if (hasGpu) {
+  try {
+   adapter = await navigator.gpu.requestAdapter();
+   if (adapter) features = Array.from(adapter.features || []);
+  } catch (_) {}
+ }
+ const memory = navigator.deviceMemory || null;
+ const cores = navigator.hardwareConcurrency || null;
+ const gpuReady = !!adapter;
+ const f16 = features.includes('shader-f16');
+ const details = [
+  'WebGPU : ' + (gpuReady ? 'disponible' : 'non détecté'),
+  'Calcul FP16 : ' + (f16 ? 'disponible' : 'non détecté'),
+  'Mémoire estimée : ' + (memory ? memory + ' Go' : 'non communiquée'),
+  'Cœurs CPU : ' + (cores || 'non communiqués')
+ ];
+ status.textContent = details.join(' · ') + (gpuReady && f16
+  ? ' — appareil potentiellement compatible avec certains moteurs locaux, sous réserve de mémoire et de performances.'
+  : ' — le clonage local avancé risque de ne pas fonctionner ou d’être très lent sur cet appareil.');
+};
 $('checkVoiceSource').onclick = async () => {
  if (!$('voiceConsent').checked) {
   $('voiceSourceStatus').textContent = 'Autorisation requise : confirmez que vous possédez cette voix ou que vous avez reçu une autorisation explicite.';
