@@ -1,5 +1,6 @@
 import os
 import asyncio
+import hmac
 import shutil
 import tempfile
 from pathlib import Path
@@ -40,12 +41,21 @@ def load_models():
 
 @app.get("/health")
 def health():
+    factory_path = os.getenv("RVC_ENGINE_FACTORY", "").strip()
+    adapter_configured = bool(factory_path and ":" in factory_path)
     return {
         "success": True,
         "service": APP_NAME,
         "model_loaded": converter is not None,
+        # Configuration alone does not prove that an RVC model can be loaded
+        # or that real-time inference works; keep readiness false until tested.
+        "realtime_engine_configured": adapter_configured,
         "realtime_conversion_ready": False,
-        "realtime_status": "RVC streaming inference is not installed or configured.",
+        "realtime_status": (
+            "RVC adapter path configured; model loading and streaming inference are not verified."
+            if adapter_configured
+            else "No RVC streaming adapter configured."
+        ),
         "device": device,
         "supported_languages": sorted(SUPPORTED_LANGUAGES),
     }
@@ -155,7 +165,16 @@ async def realtime_audio(websocket: WebSocket):
     engine = None
     try:
         handshake = await websocket.receive_json()
-        if not API_TOKEN or handshake.get("token") != API_TOKEN:
+        if not isinstance(handshake, dict):
+            await websocket.send_json({"type": "error", "code": "INVALID_HANDSHAKE"})
+            await websocket.close(code=4400)
+            return
+        supplied_token = handshake.get("token")
+        if (
+            not API_TOKEN
+            or not isinstance(supplied_token, str)
+            or not hmac.compare_digest(supplied_token, API_TOKEN)
+        ):
             await websocket.send_json({"type": "error", "code": "UNAUTHORIZED"})
             await websocket.close(code=4401)
             return
