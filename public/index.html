@@ -495,7 +495,7 @@ function drawPose(result, canvas, ctx) {
 }
 
 /* MASQUE D’AVATAR ANIMÉ PAR LES REPÈRES FACIAUX */
-function drawLiveAvatar(points, canvas, ctx) {
+function drawLiveAvatar(points, canvas, ctx, result) {
  const mode = $('avatarStyle')?.value || 'cyber';
  if (mode === 'tracking') return;
 
@@ -519,10 +519,33 @@ function drawLiveAvatar(points, canvas, ctx) {
   ctx.closePath();
   return true;
  };
+ const categories = result?.faceBlendshapes?.[0]?.categories || [];
+ const score = name => categories.find(item => item.categoryName === name)?.score || 0;
+ const smile = Math.max(score('mouthSmileLeft'),score('mouthSmileRight'));
+ const jaw = score('jawOpen');
+ const blink = Math.max(score('eyeBlinkLeft'),score('eyeBlinkRight'));
+ const now = performance.now();
+ const pulse = 0.5 + Math.sin(now / 420) * 0.5;
 
  ctx.save();
  ctx.lineJoin='round';
  ctx.lineCap='round';
+
+ const top=point(10), chin=point(152), left=point(234), right=point(454);
+ if (top && chin && left && right) {
+  const cx=(left.x+right.x)/2;
+  const cy=(top.y+chin.y)/2;
+  const rx=Math.max(24,Math.abs(right.x-left.x)*.68);
+  const ry=Math.max(30,Math.abs(chin.y-top.y)*.72);
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,rx+7+pulse*3,ry+8+pulse*3,0,0,Math.PI*2);
+  ctx.strokeStyle=mode==='neon'?'rgba(111,231,255,.85)':'rgba(190,119,255,.8)';
+  ctx.lineWidth=2+pulse*1.5;
+  ctx.shadowColor=mode==='neon'?'#62dfff':'#b879ff';
+  ctx.shadowBlur=10+pulse*12;
+  ctx.stroke();
+  ctx.shadowBlur=0;
+ }
 
  if (mode === 'cyber') {
   if (pathFrom(faceOval)) {
@@ -539,34 +562,52 @@ function drawLiveAvatar(points, canvas, ctx) {
   for (const eye of [eyeLeft,eyeRight]) {
    if (pathFrom(eye)) {
     ctx.strokeStyle='#e9b7ff';
-    ctx.lineWidth=3;
+    ctx.lineWidth=blink>.55?1.5:3;
     ctx.shadowColor='#bd79ff';
     ctx.shadowBlur=12;
     ctx.stroke();
     ctx.shadowBlur=0;
    }
   }
-  const noseTop=point(6), nose=point(1), chin=point(152);
-  if (noseTop && nose && chin) {
+  const noseTop=point(6), nose=point(1);
+  if (noseTop && nose) {
    ctx.beginPath();
    ctx.moveTo(noseTop.x,noseTop.y);
    ctx.lineTo(nose.x,nose.y);
-   ctx.lineTo(chin.x,chin.y);
    ctx.strokeStyle='rgba(214,155,255,.78)';
    ctx.lineWidth=1.6;
    ctx.stroke();
   }
-  const leftCheek=point(234), rightCheek=point(454);
-  if (leftCheek && rightCheek) {
-   for (const cheek of [leftCheek,rightCheek]) {
+  const mouth=[61,146,91,181,84,17,314,405,321,375,291];
+  if (pathFrom(mouth)) {
+   ctx.strokeStyle='#f0c5ff';
+   ctx.lineWidth=2.2+jaw*2;
+   ctx.shadowColor='#d477ff';
+   ctx.shadowBlur=7;
+   ctx.stroke();
+   ctx.shadowBlur=0;
+  }
+  if (smile>.2) {
+   const a=point(61), b=point(291), mid=point(13);
+   if (a&&b&&mid) {
     ctx.beginPath();
-    ctx.arc(cheek.x,cheek.y,5,0,Math.PI*2);
-    ctx.fillStyle='#e9b7ff';
-    ctx.shadowColor='#bd79ff';
-    ctx.shadowBlur=10;
-    ctx.fill();
-    ctx.shadowBlur=0;
+    ctx.moveTo(a.x,a.y);
+    ctx.quadraticCurveTo(mid.x,mid.y+smile*9,b.x,b.y);
+    ctx.strokeStyle='rgba(255,190,255,.95)';
+    ctx.lineWidth=1.5+smile*2;
+    ctx.stroke();
    }
+  }
+  const leftCheek=point(234), rightCheek=point(454);
+  for (const cheek of [leftCheek,rightCheek]) {
+   if (!cheek) continue;
+   ctx.beginPath();
+   ctx.arc(cheek.x,cheek.y,4+pulse*2,0,Math.PI*2);
+   ctx.fillStyle='#e9b7ff';
+   ctx.shadowColor='#bd79ff';
+   ctx.shadowBlur=10;
+   ctx.fill();
+   ctx.shadowBlur=0;
   }
  } else if (mode === 'neon') {
   if (pathFrom(faceOval)) {
@@ -580,9 +621,15 @@ function drawLiveAvatar(points, canvas, ctx) {
   for (const eye of [eyeLeft,eyeRight]) {
    if (pathFrom(eye)) {
     ctx.strokeStyle='#8feaff';
-    ctx.lineWidth=2.5;
+    ctx.lineWidth=blink>.55?1.5:2.5;
     ctx.stroke();
    }
+  }
+  const mouth=[61,146,91,181,84,17,314,405,321,375,291];
+  if (pathFrom(mouth)) {
+   ctx.strokeStyle='#8feaff';
+   ctx.lineWidth=1.5+jaw*2;
+   ctx.stroke();
   }
  }
  ctx.restore();
@@ -604,7 +651,7 @@ function drawFace(result, canvas, ctx) {
  $('faceState').textContent = 'ACTIF';
 
  /* AVATAR GRAPHIQUE : masque léger attaché aux repères du visage */
- drawLiveAvatar(points, canvas, ctx);
+ drawLiveAvatar(points, canvas, ctx, result);
 
  ctx.save();
  ctx.lineWidth = 2.5;
@@ -972,7 +1019,7 @@ $('startAvatar').onclick = () => {
  }
 
  $('mainStatus').textContent =
-  'Suivi du corps et du visage actif. La liaison avec l’avatar animé reste à développer.';
+  'Avatar graphique actif : le halo, les yeux et les traits du visage réagissent à vos mouvements et expressions. Le remplacement photoréaliste reste en développement.';
 };
 
 /* NETTOYAGE */
