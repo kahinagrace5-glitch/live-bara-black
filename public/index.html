@@ -225,21 +225,18 @@ a{color:#d8baff;text-decoration:none}
   <p class="status" id="recordStatus">L’enregistrement reste sur votre appareil.</p>
  </div>
 
- <h4>Suivi corporel</h4>
+ <h4>Suivi des mouvements du corps</h4>
  <div class="metrics">
-  <div class="metric">
-   <strong id="bodyPoints">0/33</strong>
-   <span>Points détectés</span>
-  </div>
-  <div class="metric">
-   <strong id="bodyState">OFF</strong>
-   <span>Corps</span>
-  </div>
-  <div class="metric">
-   <strong id="bodyFps">0</strong>
-   <span>Images / seconde</span>
-  </div>
+  <div class="metric"><strong id="bodyPoints">0/33</strong><span>Points détectés</span></div>
+  <div class="metric"><strong id="bodyState">OFF</strong><span>Corps</span></div>
+  <div class="metric"><strong id="bodyFps">0</strong><span>Images / seconde</span></div>
  </div>
+ <div class="metrics">
+  <div class="metric"><strong id="armState">OFF</strong><span>Bras et coudes</span></div>
+  <div class="metric"><strong id="legState">OFF</strong><span>Jambes et genoux</span></div>
+  <div class="metric"><strong id="footState">OFF</strong><span>Pieds et chevilles</span></div>
+ </div>
+ <p class="muted">Les indicateurs passent en actif lorsque les repères correspondants sont visibles par la caméra. Les pieds sont suivis par les chevilles, talons et pointes des pieds.</p>
 
  <label for="avatarStyle">Effet visuel de l’avatar</label>
  <select id="avatarStyle">
@@ -487,6 +484,14 @@ function drawPose(result, canvas, ctx) {
  const visible = points.filter(
   p => p.visibility === undefined || p.visibility > 0.4
  ).length;
+
+ const isVisible = index => !!points[index] && (points[index].visibility ?? 1) > 0.4;
+ const armsVisible = [11,13,15,12,14,16].filter(isVisible).length;
+ const legsVisible = [23,25,27,24,26,28].filter(isVisible).length;
+ const feetVisible = [27,29,31,28,30,32].filter(isVisible).length;
+ $('armState').textContent = armsVisible >= 4 ? 'ACTIFS' : (armsVisible ? 'PARTIEL' : '—');
+ $('legState').textContent = legsVisible >= 4 ? 'ACTIVES' : (legsVisible ? 'PARTIEL' : '—');
+ $('footState').textContent = feetVisible >= 4 ? 'VISIBLES' : (feetVisible ? 'PARTIEL' : '—');
 
  $('bodyPoints').textContent = visible + '/33';
  $('bodyState').textContent = 'ACTIF';
@@ -876,6 +881,9 @@ function stopCamera() {
  $('bodyPoints').textContent = '0/33';
  $('bodyState').textContent = 'OFF';
  $('bodyFps').textContent = '0';
+ $('armState').textContent = 'OFF';
+ $('legState').textContent = 'OFF';
+ $('footState').textContent = 'OFF';
  $('faceState').textContent = 'OFF';
  $('handState').textContent = 'OFF';
  $('faceExpression').textContent = '—';
