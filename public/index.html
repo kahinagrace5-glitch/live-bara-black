@@ -515,6 +515,28 @@ let lastFpsTime = 0;
 let previousPoseForMotion = null;
 let smoothedBodyLandmarks = null;
 let smoothedHandLandmarks = [];
+/* Données articulaires normalisées prêtes à piloter le rig de l’avatar. */
+let avatarRig = { torso:{x:0,y:0,lean:0}, joints:{}, hands:[] };
+function jointAngle(a,b,c){
+ if(!a||!b||!c)return 0;
+ const ab=Math.atan2(a.y-b.y,a.x-b.x),cb=Math.atan2(c.y-b.y,c.x-b.x);
+ let angle=Math.abs(ab-cb);if(angle>Math.PI)angle=2*Math.PI-angle;return angle;
+}
+function updateAvatarRig(points){
+ const p=i=>points[i]&&(points[i].visibility??1)>.35?{x:points[i].x,y:points[i].y,z:points[i].z??0}:null;
+ const ls=p(11),rs=p(12),lh=p(23),rh=p(24);
+ const mid=(a,b)=>a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;
+ const shoulder=mid(ls,rs),hip=mid(lh,rh);
+ avatarRig.torso={x:hip?.x??shoulder?.x??.5,y:hip?.y??shoulder?.y??.5,lean:shoulder&&hip?Math.atan2(shoulder.x-hip.x,hip.y-shoulder.y):0};
+ avatarRig.joints={
+  leftElbow:jointAngle(ls,p(13),p(15)),rightElbow:jointAngle(rs,p(14),p(16)),
+  leftShoulder:jointAngle(p(13),ls,lh),rightShoulder:jointAngle(p(14),rs,rh),
+  leftKnee:jointAngle(lh,p(25),p(27)),rightKnee:jointAngle(rh,p(26),p(28)),
+  leftHip:jointAngle(ls,lh,p(25)),rightHip:jointAngle(rs,rh,p(26)),
+  leftAnkle:jointAngle(p(25),p(27),p(31)),rightAnkle:jointAngle(p(26),p(28),p(32))
+ };
+ avatarRig.landmarks=points.map(q=>({x:q.x,y:q.y,z:q.z??0,visibility:q.visibility??1}));
+}
 let cameraStarting = false;
 let mediaRecorder = null;
 let recordingChunks = [];
@@ -911,6 +933,7 @@ function drawPose(result, canvas, ctx) {
   });
  }
  const points = smoothedBodyLandmarks;
+ updateAvatarRig(points);
 
  const visible = points.filter(
   p => p.visibility === undefined || p.visibility > 0.4
@@ -954,8 +977,8 @@ function drawPose(result, canvas, ctx) {
  $('bodyState').textContent = 'ACTIF';
 
  /* Squelette doux et fluide : les articulations suivent les mouvements réels. */
- ctx.lineWidth = 5;
- ctx.strokeStyle = 'rgba(189,121,255,.88)';
+ ctx.lineWidth = 8;
+ ctx.strokeStyle = 'rgba(151,83,218,.28)';
  ctx.fillStyle = '#f2c9ff';
  ctx.lineCap = 'round';
  ctx.lineJoin = 'round';
@@ -974,14 +997,18 @@ function drawPose(result, canvas, ctx) {
   ctx.moveTo(p.x * canvas.width, p.y * canvas.height);
   ctx.lineTo(q.x * canvas.width, q.y * canvas.height);
   ctx.stroke();
+  ctx.lineWidth=3.2;ctx.strokeStyle='rgba(218,174,255,.96)';ctx.shadowBlur=4;
+  ctx.beginPath();ctx.moveTo(p.x*canvas.width,p.y*canvas.height);ctx.lineTo(q.x*canvas.width,q.y*canvas.height);ctx.stroke();
+  ctx.lineWidth=8;ctx.strokeStyle='rgba(151,83,218,.28)';ctx.shadowBlur=8;
  }
 
  for (const p of points) {
   if ((p.visibility ?? 1) < 0.35) continue;
 
   ctx.beginPath();
-  ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
+  ctx.arc(p.x * canvas.width, p.y * canvas.height, 5.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,2,0,Math.PI*2);ctx.fillStyle='#ffffff';ctx.fill();ctx.fillStyle='#f2c9ff';
  }
  ctx.shadowBlur = 0;
 }
@@ -1135,6 +1162,7 @@ function drawHands(result, canvas, ctx) {
  const blend = 0.4;
  if (!hands.length) {
   smoothedHandLandmarks = [];
+  avatarRig.hands=[];
   $('handState').textContent = 'RECHERCHE';
   return;
  }
@@ -1154,6 +1182,7 @@ function drawHands(result, canvas, ctx) {
    });
   });
  }
+ avatarRig.hands=smoothedHandLandmarks.map(hand=>hand.map(p=>({x:p.x,y:p.y,z:p.z??0})));
  smoothedHandLandmarks.forEach((hand, handIndex) => {
   if (!hand?.length) return;
   ctx.save(); ctx.lineWidth = 3;
