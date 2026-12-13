@@ -332,6 +332,30 @@ a{color:#d8baff;text-decoration:none}
  <p class="status" id="micStatus">Microphone non activé</p>
 </section>
 
+
+<section class="card" id="liveVoiceCard">
+ <h3>07 · TRANSFORMATION VOCALE EN DIRECT</h3>
+ <p class="muted">Préparation du trajet audio en temps réel : microphone → capture PCM → moteur RVC → sortie audio. Le moteur distant et le microphone virtuel ne sont pas encore connectés.</p>
+ <label for="liveVoiceProfile">Profil vocal cible</label>
+ <select id="liveVoiceProfile">
+  <option value="natural">Voix naturelle</option>
+  <option value="feminine">Voix féminine</option>
+  <option value="masculine">Voix masculine</option>
+  <option value="deep">Voix grave</option>
+ </select>
+ <div class="actions">
+  <button id="liveVoiceStart" type="button">Activer le micro en direct</button>
+  <button id="liveVoiceStop" class="secondary" type="button" disabled>Arrêter le micro</button>
+ </div>
+ <div class="metrics">
+  <div class="metric"><strong id="liveVoiceState">OFF</strong><span>Capture micro</span></div>
+  <div class="metric"><strong id="liveVoiceLevel">0%</strong><span>Niveau audio</span></div>
+  <div class="metric"><strong id="liveVoiceRate">—</strong><span>Échantillonnage</span></div>
+ </div>
+ <p class="status" id="liveVoiceStatus" aria-live="polite">En attente. Cette étape vérifie la capture audio du navigateur ; elle ne transforme pas encore la voix.</p>
+ <p class="muted">Pour envoyer la voix vers WhatsApp ou une autre application, il faudra encore un moteur RVC hébergé et, selon l'appareil, une application compagnon avec microphone virtuel. La capture seule ne crée pas ce périphérique.</p>
+</section>
+
 <section class="card">
  <h3>06 · MON AVATAR</h3>
  <p class="muted">
@@ -1324,6 +1348,86 @@ $('micOff').onclick = () => {
  }
 
  $('micStatus').textContent = 'Microphone arrêté.';
+};
+
+
+/* CAPTURE AUDIO TEMPS RÉEL — TEST LOCAL, SANS CONVERSION */
+let liveVoiceStream = null;
+let liveVoiceContext = null;
+let liveVoiceSource = null;
+let liveVoiceWorklet = null;
+let liveVoiceAnalyser = null;
+let liveVoiceMeterFrame = null;
+
+$('liveVoiceStart').onclick = async () => {
+ const button = $('liveVoiceStart');
+ button.disabled = true;
+ try {
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+   throw new Error('La capture audio temps réel n’est pas prise en charge par ce navigateur.');
+  }
+  if (!window.isSecureContext) {
+   throw new Error('Le microphone exige une page HTTPS sécurisée.');
+  }
+  $('liveVoiceStatus').textContent = 'Demande d’autorisation du microphone…';
+  liveVoiceStream = await navigator.mediaDevices.getUserMedia({
+   audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+   video: false
+  });
+  liveVoiceContext = new AudioContext();
+  await liveVoiceContext.audioWorklet.addModule('/audio/pcm-capture.js');
+  liveVoiceSource = liveVoiceContext.createMediaStreamSource(liveVoiceStream);
+  liveVoiceWorklet = new AudioWorkletNode(liveVoiceContext, 'lbb-pcm-capture', {
+   numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1
+  });
+  liveVoiceAnalyser = liveVoiceContext.createAnalyser();
+  liveVoiceAnalyser.fftSize = 512;
+  liveVoiceSource.connect(liveVoiceAnalyser);
+  liveVoiceSource.connect(liveVoiceWorklet);
+  $('liveVoiceRate').textContent = (liveVoiceContext.sampleRate / 1000).toFixed(1) + ' kHz';
+  $('liveVoiceState').textContent = 'ACTIF';
+  $('liveVoiceStatus').textContent = 'Microphone capturé localement. Le moteur RVC n’est pas encore relié : aucune transformation ni transmission réseau ne se produit.';
+  $('liveVoiceStop').disabled = false;
+  $('micStatus').textContent = 'Microphone utilisé par le module vocal en direct.';
+  const bins = new Uint8Array(liveVoiceAnalyser.frequencyBinCount);
+  const updateMeter = () => {
+   if (!liveVoiceAnalyser) return;
+   liveVoiceAnalyser.getByteTimeDomainData(bins);
+   let sum = 0;
+   for (const value of bins) { const sample = (value - 128) / 128; sum += sample * sample; }
+   const rms = Math.sqrt(sum / bins.length);
+   $('liveVoiceLevel').textContent = Math.min(100, Math.round(rms * 180)) + '%';
+   liveVoiceMeterFrame = requestAnimationFrame(updateMeter);
+  };
+  updateMeter();
+ } catch (error) {
+  stopLiveVoiceCapture();
+  $('liveVoiceStatus').textContent = 'Impossible d’activer le microphone : ' + (error.message || 'autorisation refusée.');
+ } finally {
+  button.disabled = false;
+ }
+};
+
+function stopLiveVoiceCapture() {
+ if (liveVoiceMeterFrame !== null) cancelAnimationFrame(liveVoiceMeterFrame);
+ liveVoiceMeterFrame = null;
+ if (liveVoiceSource) { try { liveVoiceSource.disconnect(); } catch {} }
+ if (liveVoiceWorklet) { try { liveVoiceWorklet.disconnect(); } catch {} }
+ if (liveVoiceAnalyser) { try { liveVoiceAnalyser.disconnect(); } catch {} }
+ if (liveVoiceStream) liveVoiceStream.getTracks().forEach(track => track.stop());
+ if (liveVoiceContext && liveVoiceContext.state !== 'closed') liveVoiceContext.close().catch(() => {});
+ liveVoiceStream = null;
+ liveVoiceContext = null;
+ liveVoiceSource = null;
+ liveVoiceWorklet = null;
+ liveVoiceAnalyser = null;
+ if ($('liveVoiceState')) $('liveVoiceState').textContent = 'OFF';
+ if ($('liveVoiceLevel')) $('liveVoiceLevel').textContent = '0%';
+ if ($('liveVoiceStop')) $('liveVoiceStop').disabled = true;
+}
+$('liveVoiceStop').onclick = () => {
+ stopLiveVoiceCapture();
+ $('liveVoiceStatus').textContent = 'Microphone en direct arrêté. Aucun audio n’a été envoyé.';
 };
 
 /* AVATAR */
