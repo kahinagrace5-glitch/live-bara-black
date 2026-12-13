@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 import torch
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile, BackgroundTasks
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile, BackgroundTasks, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from melo.api import TTS
 from openvoice import se_extractor
@@ -43,6 +43,8 @@ def health():
         "success": True,
         "service": APP_NAME,
         "model_loaded": converter is not None,
+        "realtime_conversion_ready": False,
+        "realtime_status": "RVC streaming inference is not installed or configured.",
         "device": device,
         "supported_languages": sorted(SUPPORTED_LANGUAGES),
     }
@@ -137,3 +139,36 @@ async def clone_voice(
         raise HTTPException(500, f"Voice processing failed: {type(exc).__name__}") from exc
     finally:
         await audio.close()
+
+
+@app.websocket("/ws/audio")
+async def realtime_audio(websocket: WebSocket):
+    """
+    Reserved real-time PCM endpoint.
+    It deliberately refuses audio until an RVC streaming worker is installed.
+    It never echoes raw microphone audio as if it were converted.
+    """
+    await websocket.accept()
+    try:
+        handshake = await websocket.receive_json()
+        if not API_TOKEN or handshake.get("token") != API_TOKEN:
+            await websocket.send_json({"type": "error", "code": "UNAUTHORIZED", "message": "Session non autorisée."})
+            await websocket.close(code=4401)
+            return
+        if handshake.get("consent") is not True:
+            await websocket.send_json({"type": "error", "code": "CONSENT_REQUIRED", "message": "Autorisation explicite de la voix requise."})
+            await websocket.close(code=4403)
+            return
+        await websocket.send_json({
+            "type": "error",
+            "code": "REALTIME_ENGINE_NOT_CONFIGURED",
+            "message": "Le protocole microphone est réservé, mais le moteur RVC temps réel n'est pas encore installé. Aucun audio ne sera traité."
+        })
+        await websocket.close(code=1013)
+    except WebSocketDisconnect:
+        return
+    except Exception:
+        try:
+            await websocket.close(code=1011)
+        except Exception:
+            pass
