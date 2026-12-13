@@ -221,8 +221,12 @@ a{color:#d8baff;text-decoration:none}
   <input id="voiceConsent" type="checkbox" style="width:auto;margin-top:3px">
   Je confirme que cette voix m’appartient ou que j’ai l’autorisation explicite de l’utiliser.
  </label>
+ <div class="actions" id="videoExtractActions" hidden>
+  <button id="extractVideoAudio" type="button">Extraire l’audio de cette vidéo</button>
+ </div>
+ <div id="extractedAudioPreview" style="margin-top:12px"></div>
  <p class="status" id="voiceSourceStatus">Formats audio et vidéo compatibles selon le navigateur. Aucun fichier n’est envoyé au serveur.</p>
- <p class="muted">Important : l’importation et l’écoute sont disponibles. Le moteur de clonage vocal et l’extraction automatique de la voix depuis une vidéo ne sont pas encore intégrés. Cette version ne crée donc pas encore de voix clonée.</p>
+ <p class="muted">L’extraction locale de la piste audio d’une vidéo est disponible lorsque le navigateur le permet. Le moteur de clonage vocal n’est pas encore intégré : aucun clone n’est créé à cette étape.</p>
 </section>
 
 <section class="card">
@@ -409,6 +413,7 @@ const connections = [
 /* IMPORTATION AUDIO / VIDÉO POUR LE FUTUR PROFIL VOCAL */
 let voiceSourceUrl = null;
 let voiceSourceFile = null;
+let extractedAudioUrl = null;
 $('importVoiceSource').onclick = () => $('voiceSourceInput').click();
 
 $('voiceSourceInput').onchange = () => {
@@ -422,6 +427,9 @@ $('voiceSourceInput').onchange = () => {
   return;
  }
  if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
+ if (extractedAudioUrl) URL.revokeObjectURL(extractedAudioUrl);
+ extractedAudioUrl = null;
+ $('extractedAudioPreview').replaceChildren();
  voiceSourceUrl = URL.createObjectURL(file);
  voiceSourceFile = file;
  const media = document.createElement(isAudio ? 'audio' : 'video');
@@ -430,18 +438,89 @@ $('voiceSourceInput').onchange = () => {
  media.preload = 'metadata';
  media.style.maxWidth = '100%';
  media.style.maxHeight = '360px';
- if (isVideo) { media.playsInline = true; media.style.width = '100%'; }
+ if (isVideo) { media.playsInline = true; media.style.width = '100%'; media.dataset.voiceSourceVideo = 'true'; }
  $('voiceSourcePreview').replaceChildren(media);
+ $('videoExtractActions').hidden = !isVideo;
  const sizeMb = (file.size / 1024 / 1024).toFixed(2);
  $('voiceSourceStatus').textContent = (isAudio ? 'Audio' : 'Vidéo') + ' importé : ' + file.name + ' · ' + sizeMb + ' Mo. Prévisualisation locale prête.';
 };
 
+$('extractVideoAudio').onclick = async () => {
+ if (!$('voiceConsent').checked) {
+  $('voiceSourceStatus').textContent = 'Confirmez d’abord que vous avez le droit d’utiliser cette voix.';
+  return;
+ }
+ const video = $('voiceSourcePreview').querySelector('video');
+ if (!video) {
+  $('voiceSourceStatus').textContent = 'Importez d’abord une vidéo contenant la voix.';
+  return;
+ }
+ const capture = video.captureStream || video.mozCaptureStream;
+ if (!capture || !window.MediaRecorder) {
+  $('voiceSourceStatus').textContent = 'L’extraction audio de vidéo n’est pas prise en charge par ce navigateur. Vous pouvez importer directement un fichier audio.';
+  return;
+ }
+ let sourceStream;
+ try {
+  sourceStream = capture.call(video);
+  const audioTracks = sourceStream.getAudioTracks();
+  if (!audioTracks.length) {
+   $('voiceSourceStatus').textContent = 'Aucune piste audio détectée dans cette vidéo.';
+   return;
+  }
+  const audioOnlyStream = new MediaStream(audioTracks);
+  const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
+  const recorder = new MediaRecorder(audioOnlyStream, mime ? {mimeType:mime} : undefined);
+  const chunks = [];
+  recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+  recorder.onerror = () => { $('voiceSourceStatus').textContent = 'Erreur pendant l’extraction audio.'; };
+  recorder.onstop = () => {
+   audioOnlyStream.getTracks().forEach(track => track.stop());
+   if (!chunks.length) {
+    $('voiceSourceStatus').textContent = 'Aucun audio n’a pu être extrait.';
+    return;
+   }
+   const blob = new Blob(chunks,{type:recorder.mimeType || 'audio/webm'});
+   if (extractedAudioUrl) URL.revokeObjectURL(extractedAudioUrl);
+   extractedAudioUrl = URL.createObjectURL(blob);
+   const player = document.createElement('audio');
+   player.controls = true;
+   player.src = extractedAudioUrl;
+   player.style.width = '100%';
+   const download = document.createElement('a');
+   download.href = extractedAudioUrl;
+   download.download = 'LIVE-BARA-BLACK-audio-extrait.webm';
+   download.textContent = 'Télécharger l’audio extrait';
+   download.style.display = 'inline-block';
+   download.style.marginTop = '10px';
+   $('extractedAudioPreview').replaceChildren(player,download);
+   $('voiceSourceStatus').textContent = 'Piste audio extraite localement. Écoutez-la ou téléchargez-la pour la conserver.';
+  };
+  recorder.start();
+  video.currentTime = 0;
+  await video.play();
+  $('extractVideoAudio').disabled = true;
+  $('voiceSourceStatus').textContent = 'Extraction en cours : laissez la vidéo se lire jusqu’à la fin.';
+  video.onended = () => {
+   if (recorder.state !== 'inactive') recorder.stop();
+   $('extractVideoAudio').disabled = false;
+  };
+ } catch (error) {
+  $('extractVideoAudio').disabled = false;
+  $('voiceSourceStatus').textContent = 'Extraction impossible : ' + (error.message || 'vérifiez le format vidéo et son audio.');
+ }
+};
+
 $('clearVoiceSource').onclick = () => {
  if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
+ if (extractedAudioUrl) URL.revokeObjectURL(extractedAudioUrl);
  voiceSourceUrl = null;
  voiceSourceFile = null;
+ extractedAudioUrl = null;
  $('voiceSourceInput').value = '';
  $('voiceSourcePreview').innerHTML = '<p class="muted">Aucun fichier importé</p>';
+ $('extractedAudioPreview').replaceChildren();
+ $('videoExtractActions').hidden = true;
  $('voiceSourceStatus').textContent = 'Fichier retiré de cette session.';
 };
 
@@ -1199,6 +1278,7 @@ window.addEventListener('pagehide', () => {
 
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
+ if (extractedAudioUrl) URL.revokeObjectURL(extractedAudioUrl);
 });
 </script>
 </body>
