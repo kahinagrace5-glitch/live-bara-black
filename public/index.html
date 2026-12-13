@@ -342,10 +342,11 @@ a{color:#d8baff;text-decoration:none}
  <label for="avatarStyle">Effet visuel de l’avatar</label>
  <select id="avatarStyle">
   <option value="cyber">Masque cyber violet</option>
+  <option value="rig">Avatar articulé (aperçu 2D)</option>
   <option value="neon">Contours lumineux</option>
   <option value="tracking">Suivi seul</option>
  </select>
- <p class="muted">L’effet suit les repères de votre visage en direct. Il s’agit d’un masque graphique, pas encore d’un remplacement photoréaliste du visage.</p>
+ <p class="muted">Le mode « Avatar articulé » affiche une silhouette 2D qui suit les articulations détectées. Le personnage 3D complet sera une étape distincte.</p>
 
  <h4>Suivi des mains et des doigts</h4>
  <div class="metrics">
@@ -1013,6 +1014,53 @@ function drawPose(result, canvas, ctx) {
  ctx.shadowBlur = 0;
 }
 
+
+/* AVATAR ARTICULÉ 2D — SILHOUETTE PILOTÉE PAR LE SUIVI CORPOREL */
+function drawRiggedAvatar(canvas,ctx){
+ if(($('avatarStyle')?.value)!=='rig'||!avatarRig.landmarks?.length)return;
+ const pts=avatarRig.landmarks,w=canvas.width,h=canvas.height;
+ const p=i=>{const q=pts[i];return q&&(q.visibility??1)>.35?{x:q.x*w,y:q.y*h}:null;};
+ const mid=(a,b)=>a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;
+ const segment=(a,b,width,color)=>{
+  if(!a||!b)return;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineCap='round';ctx.stroke();
+  ctx.beginPath();ctx.arc(a.x,a.y,width/2,0,Math.PI*2);ctx.arc(b.x,b.y,width/2,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ };
+ const ls=p(11),rs=p(12),le=p(13),re=p(14),lw=p(15),rw=p(16);
+ const lh=p(23),rh=p(24),lk=p(25),rk=p(26),la=p(27),ra=p(28);
+ const shoulder=mid(ls,rs),hip=mid(lh,rh),head=p(0);
+ ctx.save();
+ ctx.globalAlpha=.82;
+ ctx.shadowColor='#bd79ff';ctx.shadowBlur=12;
+ const limb='rgba(156,91,219,.82)',edge='rgba(231,194,255,.95)';
+ // Torse en forme de volume, construit entre épaules et hanches.
+ if(ls&&rs&&lh&&rh){
+  ctx.beginPath();ctx.moveTo(ls.x,ls.y);ctx.lineTo(rs.x,rs.y);ctx.lineTo(rh.x,rh.y);ctx.lineTo(lh.x,lh.y);ctx.closePath();
+  const g=ctx.createLinearGradient(shoulder.x,shoulder.y,hip.x,hip.y);g.addColorStop(0,'rgba(203,144,255,.72)');g.addColorStop(1,'rgba(83,43,129,.76)');
+  ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=edge;ctx.stroke();
+ }
+ const thick=Math.max(9,w*.018);
+ segment(ls,le,thick,limb);segment(le,lw,thick*.78,edge);
+ segment(rs,re,thick,limb);segment(re,rw,thick*.78,edge);
+ segment(lh,lk,thick*1.08,limb);segment(lk,la,thick*.88,edge);
+ segment(rh,rk,thick*1.08,limb);segment(rk,ra,thick*.88,edge);
+ // Cou et tête stylisés, toujours calés sur le visage réel.
+ if(shoulder&&head){
+  const neckBottom={x:shoulder.x,y:shoulder.y-2};
+  const neckTop={x:head.x,y:head.y+h*.035};
+  segment(neckBottom,neckTop,thick*.55,'rgba(198,145,244,.9)');
+ }
+ if(head){
+  const eyeLeft=p(2),eyeRight=p(5),chin=p(152);
+  const radius=Math.max(11,eyeLeft&&eyeRight?Math.hypot(eyeRight.x-eyeLeft.x,eyeRight.y-eyeLeft.y)*.72:w*.035);
+  const centerY=chin?(head.y+chin.y)/2:head.y;
+  ctx.beginPath();ctx.ellipse(head.x,centerY,radius,radius*1.25,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(197,146,245,.72)';ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
+ }
+ ctx.shadowBlur=0;ctx.restore();
+}
+
 /* MASQUE D’AVATAR ANIMÉ PAR LES REPÈRES FACIAUX */
 function drawLiveAvatar(points, canvas, ctx, result) {
  const mode = $('avatarStyle')?.value || 'cyber';
@@ -1632,6 +1680,7 @@ async function startCamera() {
      const handResult = handLandmarker.detectForVideo(video, timestamp);
 
      drawPose(poseResult, canvas, ctx);
+     drawRiggedAvatar(canvas,ctx);
      drawHands(handResult, canvas, ctx);
      drawFace(faceResult, canvas, ctx);
 
