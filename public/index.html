@@ -205,8 +205,28 @@ a{color:#d8baff;text-decoration:none}
  </p>
 </section>
 
+<section class="card" id="voiceSourceCard">
+ <h3>03 · SOURCES POUR MON PROFIL VOCAL</h3>
+ <p class="muted">Importez un enregistrement audio ou une vidéo contenant la voix à utiliser comme référence. Les fichiers sont prévisualisés directement sur cet appareil.</p>
+ <label for="voiceSourceInput">Importer un audio ou une vidéo</label>
+ <input id="voiceSourceInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.webm" hidden>
+ <div class="actions">
+  <button id="importVoiceSource" type="button">＋ Importer audio / vidéo</button>
+  <button id="clearVoiceSource" class="secondary" type="button">Retirer le fichier</button>
+ </div>
+ <div id="voiceSourcePreview" class="preview" style="margin-top:12px;min-height:110px">
+  <p class="muted">Aucun fichier importé</p>
+ </div>
+ <label style="display:flex;gap:10px;align-items:flex-start;line-height:1.5">
+  <input id="voiceConsent" type="checkbox" style="width:auto;margin-top:3px">
+  Je confirme que cette voix m’appartient ou que j’ai l’autorisation explicite de l’utiliser.
+ </label>
+ <p class="status" id="voiceSourceStatus">Formats audio et vidéo compatibles selon le navigateur. Aucun fichier n’est envoyé au serveur.</p>
+ <p class="muted">Important : l’importation et l’écoute sont disponibles. Le moteur de clonage vocal et l’extraction automatique de la voix depuis une vidéo ne sont pas encore intégrés. Cette version ne crée donc pas encore de voix clonée.</p>
+</section>
+
 <section class="card">
- <h3>03 · SUIVI CORPOREL ET VISAGE EN DIRECT</h3>
+ <h3>04 · SUIVI CORPOREL ET VISAGE EN DIRECT</h3>
 
  <div class="camera-stage" id="cameraStage">
   <p class="muted" id="cameraPlaceholder"
@@ -283,7 +303,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card">
- <h3>04 · MON MICROPHONE</h3>
+ <h3>05 · MON MICROPHONE</h3>
  <div class="actions">
   <button id="micOn">Tester mon microphone</button>
   <button class="secondary" id="micOff">Arrêter</button>
@@ -292,7 +312,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card">
- <h3>05 · MON AVATAR</h3>
+ <h3>06 · MON AVATAR</h3>
  <p class="muted">
   Le suivi corporel et facial est disponible dans cette version.
   Le remplacement réel du visage, l’avatar animé et la transformation vocale
@@ -385,6 +405,45 @@ const connections = [
  [23,25],[25,27],[27,29],[29,31],[27,31],
  [24,26],[26,28],[28,30],[30,32],[28,32]
 ];
+
+/* IMPORTATION AUDIO / VIDÉO POUR LE FUTUR PROFIL VOCAL */
+let voiceSourceUrl = null;
+let voiceSourceFile = null;
+$('importVoiceSource').onclick = () => $('voiceSourceInput').click();
+
+$('voiceSourceInput').onchange = () => {
+ const file = $('voiceSourceInput').files?.[0];
+ if (!file) return;
+ const isAudio = file.type.startsWith('audio/') || /\\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.name);
+ const isVideo = file.type.startsWith('video/') || /\\.(mp4|mov|webm|m4v)$/i.test(file.name);
+ if (!isAudio && !isVideo) {
+  $('voiceSourceStatus').textContent = 'Format non reconnu. Choisissez un fichier audio ou vidéo.';
+  $('voiceSourceInput').value = '';
+  return;
+ }
+ if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
+ voiceSourceUrl = URL.createObjectURL(file);
+ voiceSourceFile = file;
+ const media = document.createElement(isAudio ? 'audio' : 'video');
+ media.src = voiceSourceUrl;
+ media.controls = true;
+ media.preload = 'metadata';
+ media.style.maxWidth = '100%';
+ media.style.maxHeight = '360px';
+ if (isVideo) { media.playsInline = true; media.style.width = '100%'; }
+ $('voiceSourcePreview').replaceChildren(media);
+ const sizeMb = (file.size / 1024 / 1024).toFixed(2);
+ $('voiceSourceStatus').textContent = (isAudio ? 'Audio' : 'Vidéo') + ' importé : ' + file.name + ' · ' + sizeMb + ' Mo. Prévisualisation locale prête.';
+};
+
+$('clearVoiceSource').onclick = () => {
+ if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
+ voiceSourceUrl = null;
+ voiceSourceFile = null;
+ $('voiceSourceInput').value = '';
+ $('voiceSourcePreview').innerHTML = '<p class="muted">Aucun fichier importé</p>';
+ $('voiceSourceStatus').textContent = 'Fichier retiré de cette session.';
+};
 
 /* IMPORTATION DE PHOTO */
 
@@ -1103,6 +1162,8 @@ $('micOff').onclick = () => {
 
 /* AVATAR */
 
+
+
 $('startAvatar').onclick = () => {
  if (!cameraStream) {
   $('mainStatus').textContent =
@@ -1137,6 +1198,7 @@ window.addEventListener('pagehide', () => {
  }
 
  if (photoUrl) URL.revokeObjectURL(photoUrl);
+ if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
 });
 </script>
 </body>
