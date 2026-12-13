@@ -1698,8 +1698,9 @@ async function startCamera() {
       $('cameraStatus').textContent =
        'Caméra active · Suivi léger du corps et du visage.';
      } catch (error) {
+      console.error('LIVE BARA BLACK tracking error:', error);
       $('cameraStatus').textContent =
-       'Analyse en cours de récupération…';
+       'Erreur de suivi : ' + (error?.message || String(error)) + '. Vérifiez la connexion et rechargez la page.';
      }
     }
    }
@@ -1710,6 +1711,7 @@ async function startCamera() {
   detect();
 
  } catch (error) {
+  console.error('LIVE BARA BLACK camera startup error:', error);
   if (cameraStream) {
    cameraStream.getTracks().forEach(track => track.stop());
    cameraStream = null;
