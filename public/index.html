@@ -495,6 +495,7 @@ const INFERENCE_INTERVAL_MS = 125;
 let frameCount = 0;
 let lastFpsTime = 0;
 let previousPoseForMotion = null;
+let smoothedBodyLandmarks = null;
 let cameraStarting = false;
 let mediaRecorder = null;
 let recordingChunks = [];
@@ -815,10 +816,26 @@ function drawPose(result, canvas, ctx) {
  if (!poses.length) {
   $('bodyPoints').textContent = '0/33';
   $('bodyState').textContent = 'RECHERCHE';
+  $('motionState').textContent = 'En attente';
+  smoothedBodyLandmarks = null;
+  previousPoseForMotion = null;
   return;
  }
 
- const points = poses[0];
+ const rawPoints = poses[0];
+ const bodyBlend = 0.38;
+ if (!smoothedBodyLandmarks || smoothedBodyLandmarks.length !== rawPoints.length) {
+  smoothedBodyLandmarks = rawPoints.map(p => ({...p}));
+ } else {
+  rawPoints.forEach((p,index) => {
+   const old = smoothedBodyLandmarks[index];
+   old.x += (p.x-old.x)*bodyBlend;
+   old.y += (p.y-old.y)*bodyBlend;
+   if (p.z !== undefined) old.z = (old.z ?? p.z) + (p.z-(old.z ?? p.z))*bodyBlend;
+   if (p.visibility !== undefined) old.visibility = p.visibility;
+  });
+ }
+ const points = smoothedBodyLandmarks;
 
  const visible = points.filter(
   p => p.visibility === undefined || p.visibility > 0.4
@@ -861,9 +878,14 @@ function drawPose(result, canvas, ctx) {
  $('bodyPoints').textContent = visible + '/33';
  $('bodyState').textContent = 'ACTIF';
 
- ctx.lineWidth = 4;
- ctx.strokeStyle = '#bd79ff';
+ /* Squelette doux et fluide : les articulations suivent les mouvements réels. */
+ ctx.lineWidth = 5;
+ ctx.strokeStyle = 'rgba(189,121,255,.88)';
  ctx.fillStyle = '#f2c9ff';
+ ctx.lineCap = 'round';
+ ctx.lineJoin = 'round';
+ ctx.shadowColor = 'rgba(166,108,255,.65)';
+ ctx.shadowBlur = 8;
 
  for (const [a,b] of connections) {
   const p = points[a];
@@ -886,6 +908,7 @@ function drawPose(result, canvas, ctx) {
   ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
   ctx.fill();
  }
+ ctx.shadowBlur = 0;
 }
 
 /* MASQUE D’AVATAR ANIMÉ PAR LES REPÈRES FACIAUX */
