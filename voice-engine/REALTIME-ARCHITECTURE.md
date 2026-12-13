@@ -47,3 +47,20 @@ La file doit être bornée : une seule trame en traitement, quelques trames en a
 ## État actuel
 
 Ce document fixe l'architecture. Il ne signifie pas que la conversion RVC en direct, le serveur, le modèle, le périphérique virtuel ou l'intégration dans WhatsApp sont déjà installés ou opérationnels. Un moteur IA temps réel exige des ressources de calcul ; le fait que le code soit open source ne garantit pas un hébergement GPU gratuit et permanent.
+
+
+## Première brique ajoutée au dépôt
+
+- `public/audio/pcm-capture.js` : AudioWorklet qui regroupe les échantillons du micro en blocs PCM 16 bits de 2048 échantillons. Il ne transmet rien sur le réseau.
+- `public/index.html` : panneau « Transformation vocale en direct » avec activation/arrêt du micro, niveau sonore et fréquence d'échantillonnage. Il capture localement et précise que la conversion n'est pas encore active.
+- `voice-engine/app.py` : point d'entrée WebSocket `/ws/audio` réservé. Il vérifie le jeton et le consentement puis refuse explicitement la session tant que le moteur RVC streaming n'est pas configuré. Il ne renvoie jamais l'audio brut en prétendant l'avoir converti.
+
+Le protocole de référence d'OpenVoiceChanger montre un transport WebSocket binaire avec AudioWorklet, une seule trame en vol et une petite file bornée pour éviter l'accumulation de latence. Cette implémentation de référence sert à guider la suite, pas à revendiquer que son moteur est intégré à LIVE BARA BLACK.
+
+Références techniques :
+- https://github.com/sioaeko/OpenVoiceChanger
+- https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet
+
+## Prochaine étape de développement
+
+Installer et intégrer un moteur RVC réel dans le service Python, définir le format de trame partagé, implémenter le traitement de chaque bloc, puis renvoyer le PCM converti au navigateur pour lecture. Après mesure de latence et stabilité, développer les sorties virtuelles natives par plateforme.
