@@ -472,6 +472,7 @@ $('goStudio').addEventListener('click', () => {
 });
 
 let photoUrl = null;
+let photoAvatarImage = null;
 let cameraStream = null;
 let micStream = null;
 let poseLandmarker = null;
@@ -704,6 +705,11 @@ $('imageInput').onchange = () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
 
  photoUrl = URL.createObjectURL(file);
+ photoAvatarImage = new Image();
+ photoAvatarImage.onload = () => {
+  $('imageStatus').textContent = 'Image prête : elle suivra la position et l’inclinaison de votre visage lorsque le suivi caméra sera actif.';
+ };
+ photoAvatarImage.src = photoUrl;
 
  const img = document.createElement('img');
  img.src = photoUrl;
@@ -717,6 +723,7 @@ $('imageInput').onchange = () => {
 $('removeImage').onclick = () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  photoUrl = null;
+ photoAvatarImage = null;
  $('imageInput').value = '';
  $('imageOpacity').value = '100';
  applyImageOpacity();
@@ -1033,6 +1040,36 @@ function drawHands(result, canvas, ctx) {
  $('handState').textContent = detected ? detected + '/2' : 'RECHERCHE';
 }
 
+/* IMAGE PERSONNELLE SUIVIE PAR LE VISAGE */
+function drawPhotoAvatarFace(points, canvas, ctx) {
+ if (!photoAvatarImage || !photoAvatarImage.complete || !photoAvatarImage.naturalWidth) return;
+ const top = points[10], chin = points[152], left = points[234], right = points[454];
+ const eyeLeft = points[33], eyeRight = points[263];
+ if (!top || !chin || !left || !right || !eyeLeft || !eyeRight) return;
+
+ const cx = (left.x + right.x) * 0.5 * canvas.width;
+ const cy = (top.y + chin.y) * 0.5 * canvas.height;
+ const rx = Math.max(18, Math.abs(right.x - left.x) * canvas.width * 0.57);
+ const ry = Math.max(24, Math.abs(chin.y - top.y) * canvas.height * 0.60);
+ const angle = Math.atan2((eyeRight.y - eyeLeft.y) * canvas.height,
+                          (eyeRight.x - eyeLeft.x) * canvas.width);
+ const image = photoAvatarImage;
+ const side = Math.min(image.naturalWidth, image.naturalHeight);
+ const sx = (image.naturalWidth - side) / 2;
+ const sy = (image.naturalHeight - side) / 2;
+ const opacity = Number($('imageOpacity')?.value ?? 100) / 100;
+
+ ctx.save();
+ ctx.translate(cx, cy);
+ ctx.rotate(angle);
+ ctx.globalAlpha = opacity;
+ ctx.beginPath();
+ ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+ ctx.clip();
+ ctx.drawImage(image, sx, sy, side, side, -rx, -ry, rx * 2, ry * 2);
+ ctx.restore();
+}
+
 /* SUIVI DU VISAGE */
 
 function drawFace(result, canvas, ctx) {
@@ -1048,7 +1085,10 @@ function drawFace(result, canvas, ctx) {
  const points = faces[0];
  $('faceState').textContent = 'ACTIF';
 
- /* AVATAR GRAPHIQUE : masque léger attaché aux repères du visage */
+ /* IMAGE PERSONNELLE : elle suit la position et l’inclinaison du visage */
+ drawPhotoAvatarFace(points, canvas, ctx);
+
+ /* Effets de suivi facial au-dessus de l’image personnelle */
  drawLiveAvatar(points, canvas, ctx, result);
 
  ctx.save();
@@ -1508,8 +1548,9 @@ $('startAvatar').onclick = () => {
   return;
  }
 
- $('mainStatus').textContent =
-  'Avatar graphique actif : le halo, les yeux et les traits du visage réagissent à vos mouvements et expressions. Le remplacement photoréaliste reste en développement.';
+ $('mainStatus').textContent = photoAvatarImage
+  ? 'Votre image est reliée au suivi : elle suit la position et l’inclinaison de votre visage. La caméra suit aussi vos mouvements corporels. Les expressions photoréalistes et l’animation complète du corps de votre photo nécessitent encore un moteur d’avatar 3D.'
+  : 'Ajoutez d’abord votre image, puis activez la caméra. Votre image pourra alors suivre la position et l’inclinaison de votre visage.';
 };
 
 /* NETTOYAGE */
