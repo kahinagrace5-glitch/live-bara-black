@@ -225,6 +225,14 @@ a{color:#d8baff;text-decoration:none}
   <button id="extractVideoAudio" type="button">Extraire l’audio de cette vidéo</button>
  </div>
  <div id="extractedAudioPreview" style="margin-top:12px"></div>
+ <div class="actions">
+  <button id="checkVoiceSource" class="secondary" type="button">Vérifier mon fichier vocal</button>
+ </div>
+ <div class="metrics" id="voiceFileMetrics" hidden>
+  <div class="metric"><strong id="voiceDuration">—</strong><span>Durée</span></div>
+  <div class="metric"><strong id="voiceFileSize">—</strong><span>Taille</span></div>
+  <div class="metric"><strong id="voiceFileType">—</strong><span>Format</span></div>
+ </div>
  <p class="status" id="voiceSourceStatus">Formats audio et vidéo compatibles selon le navigateur. Aucun fichier n’est envoyé au serveur.</p>
  <p class="muted">L’extraction locale de la piste audio d’une vidéo est disponible lorsque le navigateur le permet. Le moteur de clonage vocal n’est pas encore intégré : aucun clone n’est créé à cette étape.</p>
 </section>
@@ -443,6 +451,50 @@ $('voiceSourceInput').onchange = () => {
  $('videoExtractActions').hidden = !isVideo;
  const sizeMb = (file.size / 1024 / 1024).toFixed(2);
  $('voiceSourceStatus').textContent = (isAudio ? 'Audio' : 'Vidéo') + ' importé : ' + file.name + ' · ' + sizeMb + ' Mo. Prévisualisation locale prête.';
+};
+
+$('checkVoiceSource').onclick = async () => {
+ if (!$('voiceConsent').checked) {
+  $('voiceSourceStatus').textContent = 'Autorisation requise : confirmez que vous possédez cette voix ou que vous avez reçu une autorisation explicite.';
+  return;
+ }
+ let sourceUrl = voiceSourceUrl;
+ let sourceFile = voiceSourceFile;
+ let media = $('voiceSourcePreview').querySelector('audio');
+ if (!media && extractedAudioUrl) {
+  sourceUrl = extractedAudioUrl;
+  media = $('extractedAudioPreview').querySelector('audio');
+  sourceFile = new File([], 'audio-extrait.webm', {type:'audio/webm'});
+ }
+ if (!media || !sourceUrl) {
+  $('voiceSourceStatus').textContent = 'Importez un fichier audio, ou importez une vidéo puis extrayez sa piste audio.';
+  return;
+ }
+ try {
+  if (!Number.isFinite(media.duration) || media.readyState < 1) {
+   await new Promise((resolve,reject) => {
+    const timer = setTimeout(() => reject(new Error('Le fichier ne fournit pas ses informations audio.')),10000);
+    media.addEventListener('loadedmetadata',() => {clearTimeout(timer);resolve();},{once:true});
+    media.addEventListener('error',() => {clearTimeout(timer);reject(new Error('Impossible de lire les informations du fichier.'));},{once:true});
+    media.load();
+   });
+  }
+  const duration = media.duration;
+  const fileSize = sourceFile?.size || 0;
+  $('voiceDuration').textContent = Number.isFinite(duration) ? Math.round(duration) + ' s' : '—';
+  $('voiceFileSize').textContent = fileSize ? (fileSize/1024/1024).toFixed(1) + ' Mo' : 'Extrait';
+  $('voiceFileType').textContent = (sourceFile?.type || media.type || 'Audio').replace('audio/','').toUpperCase();
+  $('voiceFileMetrics').hidden = false;
+  if (duration < 3) {
+   $('voiceSourceStatus').textContent = 'Fichier détecté, mais trop court. Choisissez idéalement 5 à 15 secondes de parole claire, sans musique ni bruit.';
+  } else if (duration > 60) {
+   $('voiceSourceStatus').textContent = 'Fichier détecté. Pour préparer une référence vocale, privilégiez un extrait propre de 5 à 15 secondes.';
+  } else {
+   $('voiceSourceStatus').textContent = 'Fichier lisible et autorisation confirmée. Référence vocale préparée localement. Le moteur de clonage n’est pas encore connecté.';
+  }
+ } catch(error) {
+  $('voiceSourceStatus').textContent = error.message || 'Impossible de vérifier ce fichier.';
+ }
 };
 
 $('extractVideoAudio').onclick = async () => {
