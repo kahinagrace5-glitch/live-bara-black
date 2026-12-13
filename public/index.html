@@ -489,6 +489,13 @@ let photoCutoutDataUrl = null;
 let photoBackgroundUrl = null;
 let photoBackgroundFile = null;
 let photoFaceLandmarker = null;
+let liveSegmenter = null;
+let liveBackgroundImage = null;
+let liveBackgroundVideo = null;
+let liveCompositeCanvas = null;
+let liveCompositeCtx = null;
+let liveMaskCanvas = null;
+let liveMaskCtx = null;
 let photoSourceFaceBounds = null;
 let photoSourceFaceLandmarks = null;
 let photoMeshTriangles = null;
@@ -712,6 +719,13 @@ $('clearVoiceSource').onclick = () => {
 
 /* IMPORTATION DE PHOTO */
 
+async function getLiveSegmenter(){
+ if(!liveSegmenter){
+  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  liveSegmenter=await ImageSegmenter.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/1/selfie_segmenter_landscape.tflite',delegate:'CPU'},runningMode:'VIDEO',outputCategoryMask:true,outputConfidenceMasks:false});
+ }
+ return liveSegmenter;
+}
 async function createPhotoCutout(image) {
  $('photoBackgroundStatus').textContent='Détourage du sujet en cours sur cet appareil…';
  try {
@@ -749,8 +763,16 @@ function drawPhotoPreview(){
 }
 $('photoBackgroundMode').addEventListener('change',()=>{if($('photoBackgroundMode').value==='custom'&&photoAvatarImage&&!photoCutoutDataUrl)createPhotoCutout(photoAvatarImage);drawPhotoPreview();});
 $('addPhotoBackground').onclick=()=>$('photoBackgroundInput').click();
-$('photoBackgroundInput').onchange=()=>{const f=$('photoBackgroundInput').files?.[0];if(!f||!(f.type.startsWith('image/')||f.type.startsWith('video/')))return;if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);photoBackgroundFile=f;photoBackgroundUrl=URL.createObjectURL(f);$('photoBackgroundMode').value='custom';drawPhotoPreview();if(photoAvatarImage&&!photoCutoutDataUrl)createPhotoCutout(photoAvatarImage);};
-$('clearPhotoBackground').onclick=()=>{if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);photoBackgroundUrl=null;photoBackgroundFile=null;$('photoBackgroundInput').value='';$('photoBackgroundMode').value='original';drawPhotoPreview();};
+$('photoBackgroundInput').onchange=()=>{
+ const f=$('photoBackgroundInput').files?.[0];if(!f||!(f.type.startsWith('image/')||f.type.startsWith('video/')))return;
+ if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);
+ photoBackgroundFile=f;photoBackgroundUrl=URL.createObjectURL(f);$('photoBackgroundMode').value='custom';
+ liveBackgroundImage=null;liveBackgroundVideo=null;
+ if(f.type.startsWith('video/')){liveBackgroundVideo=document.createElement('video');liveBackgroundVideo.src=photoBackgroundUrl;liveBackgroundVideo.muted=true;liveBackgroundVideo.loop=true;liveBackgroundVideo.autoplay=true;liveBackgroundVideo.playsInline=true;liveBackgroundVideo.play().catch(()=>{});}
+ else{liveBackgroundImage=new Image();liveBackgroundImage.src=photoBackgroundUrl;}
+ drawPhotoPreview();if(photoAvatarImage&&!photoCutoutDataUrl)createPhotoCutout(photoAvatarImage);
+};
+$('clearPhotoBackground').onclick=()=>{if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);photoBackgroundUrl=null;photoBackgroundFile=null;liveBackgroundImage=null;liveBackgroundVideo?.pause();liveBackgroundVideo=null;$('photoBackgroundInput').value='';$('photoBackgroundMode').value='original';drawPhotoPreview();};
 
 
 function applyImageOpacity() {
@@ -1445,6 +1467,7 @@ function stopCamera() {
  $('faceDirection').textContent = '—';
 
  $('cameraStatus').textContent = 'Caméra arrêtée.';
+ liveCompositeCanvas=null;liveCompositeCtx=null;liveMaskCanvas=null;liveMaskCtx=null;
  lastVideoTime = -1;
 }
 
@@ -1505,6 +1528,8 @@ async function startCamera() {
 
   canvas.width = video.videoWidth || 640;
   canvas.height = video.videoHeight || 480;
+  liveCompositeCanvas=document.createElement('canvas');liveCompositeCanvas.width=canvas.width;liveCompositeCanvas.height=canvas.height;liveCompositeCtx=liveCompositeCanvas.getContext('2d');
+  liveMaskCanvas=document.createElement('canvas');liveMaskCanvas.width=canvas.width;liveMaskCanvas.height=canvas.height;liveMaskCtx=liveMaskCanvas.getContext('2d',{willReadFrequently:true});
 
   lastVideoTime = -1;
   lastInferenceTime = 0;
@@ -1530,7 +1555,42 @@ async function startCamera() {
       const timestamp = now;
 
      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+     const useReplacement=$('photoBackgroundMode')?.value==='custom'&&photoBackgroundFile;
+     if(useReplacement){
+      try{
+       const segmenter=await getLiveSegmenter();
+       const seg=segmenter.segmentForVideo(video,timestamp);
+       const mask=seg.categoryMask;
+       if(mask){
+        const values=mask.getAsUint8Array(),mw=mask.width,mh=mask.height;
+        const pixels=liveMaskCtx.createImageData(canvas.width,canvas.height);
+        for(let y=0;y<canvas.height;y++){
+         const my=Math.min(mh-1,Math.floor(y*mh/canvas.height));
+         for(let x=0;x<canvas.width;x++){
+          const mx=Math.min(mw-1,Math.floor(x*mw/canvas.width)),i=(y*canvas.width+x)*4;
+          pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255;
+          pixels.data[i+3]=values[my*mw+mx]===0?0:255;
+         }
+        }
+        liveMaskCtx.putImageData(pixels,0,0);
+        liveCompositeCtx.clearRect(0,0,canvas.width,canvas.height);
+        if(liveBackgroundVideo?.readyState>=2)liveCompositeCtx.drawImage(liveBackgroundVideo,0,0,canvas.width,canvas.height);
+        else if(liveBackgroundImage?.complete)liveCompositeCtx.drawImage(liveBackgroundImage,0,0,canvas.width,canvas.height);
+        else{liveCompositeCtx.fillStyle='#171020';liveCompositeCtx.fillRect(0,0,canvas.width,canvas.height);}
+        liveCompositeCtx.save();
+        liveCompositeCtx.drawImage(video,0,0,canvas.width,canvas.height);
+        liveCompositeCtx.globalCompositeOperation='destination-in';
+        liveCompositeCtx.drawImage(liveMaskCanvas,0,0);
+        liveCompositeCtx.restore();
+        ctx.drawImage(liveCompositeCanvas,0,0);
+        video.style.opacity='0';
+       }
+       if(mask&&mask.close)mask.close();
+      }catch(segError){
+       video.style.opacity='1';
+       $('cameraStatus').textContent='Remplacement du fond en direct indisponible : le fond caméra reste visible.';
+      }
+     }else{video.style.opacity='1';}
      const poseResult = poseLandmarker.detectForVideo(
       video,
       timestamp
