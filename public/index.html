@@ -473,6 +473,7 @@ $('goStudio').addEventListener('click', () => {
 
 let photoUrl = null;
 let photoAvatarImage = null;
+let smoothedPhotoFace = null;
 let cameraStream = null;
 let micStream = null;
 let poseLandmarker = null;
@@ -724,6 +725,7 @@ $('removeImage').onclick = () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  photoUrl = null;
  photoAvatarImage = null;
+ smoothedPhotoFace = null;
  $('imageInput').value = '';
  $('imageOpacity').value = '100';
  applyImageOpacity();
@@ -1047,12 +1049,25 @@ function drawPhotoAvatarFace(points, canvas, ctx) {
  const eyeLeft = points[33], eyeRight = points[263];
  if (!top || !chin || !left || !right || !eyeLeft || !eyeRight) return;
 
- const cx = (left.x + right.x) * 0.5 * canvas.width;
- const cy = (top.y + chin.y) * 0.5 * canvas.height;
- const rx = Math.max(18, Math.abs(right.x - left.x) * canvas.width * 0.57);
- const ry = Math.max(24, Math.abs(chin.y - top.y) * canvas.height * 0.60);
- const angle = Math.atan2((eyeRight.y - eyeLeft.y) * canvas.height,
-                          (eyeRight.x - eyeLeft.x) * canvas.width);
+ const target = {
+  x: (left.x + right.x) * 0.5 * canvas.width,
+  y: (top.y + chin.y) * 0.5 * canvas.height,
+  rx: Math.max(18, Math.abs(right.x - left.x) * canvas.width * 0.57),
+  ry: Math.max(24, Math.abs(chin.y - top.y) * canvas.height * 0.60),
+  angle: Math.atan2((eyeRight.y - eyeLeft.y) * canvas.height,
+                    (eyeRight.x - eyeLeft.x) * canvas.width)
+ };
+ /* Lissage temporel pour réduire les tremblements de détection */
+ if (!smoothedPhotoFace) smoothedPhotoFace = {...target};
+ const smoothing = 0.32;
+ for (const key of ['x','y','rx','ry']) {
+  smoothedPhotoFace[key] += (target[key] - smoothedPhotoFace[key]) * smoothing;
+ }
+ let angleDelta = target.angle - smoothedPhotoFace.angle;
+ while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+ while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+ smoothedPhotoFace.angle += angleDelta * smoothing;
+
  const image = photoAvatarImage;
  const side = Math.min(image.naturalWidth, image.naturalHeight);
  const sx = (image.naturalWidth - side) / 2;
@@ -1060,13 +1075,15 @@ function drawPhotoAvatarFace(points, canvas, ctx) {
  const opacity = Number($('imageOpacity')?.value ?? 100) / 100;
 
  ctx.save();
- ctx.translate(cx, cy);
- ctx.rotate(angle);
+ ctx.translate(smoothedPhotoFace.x, smoothedPhotoFace.y);
+ ctx.rotate(smoothedPhotoFace.angle);
  ctx.globalAlpha = opacity;
  ctx.beginPath();
- ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+ ctx.ellipse(0, 0, smoothedPhotoFace.rx, smoothedPhotoFace.ry, 0, 0, Math.PI * 2);
  ctx.clip();
- ctx.drawImage(image, sx, sy, side, side, -rx, -ry, rx * 2, ry * 2);
+ ctx.drawImage(image, sx, sy, side, side,
+               -smoothedPhotoFace.rx, -smoothedPhotoFace.ry,
+               smoothedPhotoFace.rx * 2, smoothedPhotoFace.ry * 2);
  ctx.restore();
 }
 
