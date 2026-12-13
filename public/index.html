@@ -59,7 +59,18 @@ small,.muted{color:var(--muted)}
  place-items:center;
  overflow:hidden;
 }
-.preview img{max-width:100%;max-height:420px;object-fit:contain}
+.preview img{max-width:100%;max-height:420px;object-fit:contain;transition:opacity .12s ease}
+.image-preview{background-color:#100d18;background-image:linear-gradient(45deg,#21192e 25%,transparent 25%),linear-gradient(-45deg,#21192e 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#21192e 75%),linear-gradient(-45deg,transparent 75%,#21192e 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
+.image-controls{margin-top:16px;padding:15px;border:1px solid #49365f;border-radius:15px;background:#151020}
+.image-control-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.image-control-heading label{margin:0;font-weight:700}
+.image-control-heading strong{color:#d8baff;font-size:18px;font-variant-numeric:tabular-nums}
+.opacity-slider{width:100%;margin:18px 0 5px;accent-color:#b879ff;cursor:pointer}
+.opacity-scale{display:flex;justify-content:space-between;color:#aaa0b8;font-size:11px}
+.image-controls .muted{font-size:12px;margin:10px 0 0}
+.card h3{display:flex;align-items:center;gap:9px;letter-spacing:.4px}
+.card h3:before{content:"";width:4px;height:18px;border-radius:8px;background:linear-gradient(#a66cff,#df65ef);flex:none}
+@media(max-width:520px){.image-controls{padding:12px}.image-control-heading strong{font-size:16px}}
 .camera-stage{
  position:relative;
  width:100%;
@@ -179,8 +190,14 @@ a{color:#d8baff;text-decoration:none}
 
 <section class="card">
  <h3>01 · MON IMAGE</h3>
- <div class="preview" id="photoPreview">
+ <div class="preview image-preview" id="photoPreview">
   <p class="muted">Votre image apparaîtra ici</p>
+ </div>
+ <div class="image-controls">
+  <div class="image-control-heading"><label for="imageOpacity">Transparence de mon image</label><strong id="imageOpacityValue">100%</strong></div>
+  <input id="imageOpacity" class="opacity-slider" type="range" min="0" max="100" value="100" step="1" aria-label="Régler la transparence de l’image">
+  <div class="opacity-scale"><span>Invisible</span><span>Opaque</span></div>
+  <p class="muted">Réglez l’opacité et observez immédiatement le résultat sur votre image.</p>
  </div>
  <input id="imageInput" type="file" accept="image/*" hidden>
  <div class="actions">
@@ -334,7 +351,7 @@ a{color:#d8baff;text-decoration:none}
 
 
 <section class="card" id="liveVoiceCard">
- <h3>07 · TRANSFORMATION VOCALE EN DIRECT</h3>
+ <h3>06 · TRANSFORMATION VOCALE EN DIRECT</h3>
  <p class="muted">Préparation du trajet audio en temps réel : microphone → capture PCM → moteur RVC → sortie audio. Le moteur distant et le microphone virtuel ne sont pas encore connectés.</p>
  <label for="liveVoiceProfile">Profil vocal cible</label>
  <select id="liveVoiceProfile">
@@ -357,7 +374,7 @@ a{color:#d8baff;text-decoration:none}
 </section>
 
 <section class="card">
- <h3>06 · MON AVATAR</h3>
+ <h3>07 · MON AVATAR</h3>
  <p class="muted">
   Le suivi corporel et facial est disponible dans cette version.
   Le remplacement réel du visage, l’avatar animé et la transformation vocale
@@ -637,6 +654,13 @@ $('clearVoiceSource').onclick = () => {
 
 /* IMPORTATION DE PHOTO */
 
+function applyImageOpacity() {
+ const opacity = Number($('imageOpacity').value);
+ const image = $('photoPreview').querySelector('img');
+ if (image) image.style.opacity = String(opacity / 100);
+ $('imageOpacityValue').textContent = opacity + '%';
+}
+$('imageOpacity').addEventListener('input', applyImageOpacity);
 $('addImage').onclick = () => $('imageInput').click();
 
 $('imageInput').onchange = () => {
@@ -651,14 +675,17 @@ $('imageInput').onchange = () => {
  img.src = photoUrl;
  img.alt = 'Image de référence';
 
+ img.style.opacity = String(Number($('imageOpacity').value) / 100);
  $('photoPreview').replaceChildren(img);
- $('imageStatus').textContent = 'Image importée avec succès.';
+ $('imageStatus').textContent = 'Image importée avec succès. Transparence : ' + $('imageOpacity').value + '%.';
 };
 
 $('removeImage').onclick = () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  photoUrl = null;
  $('imageInput').value = '';
+ $('imageOpacity').value = '100';
+ applyImageOpacity();
  $('photoPreview').innerHTML =
   '<p class="muted">Votre image apparaîtra ici</p>';
  $('imageStatus').textContent = 'Aucune image sélectionnée';
