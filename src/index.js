@@ -226,7 +226,7 @@ async function handleApi(request, env) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
-  if (path.startsWith("/api/chapcam/")) return handleChapcam(request, env, path, method);
+  if (path.startsWith("/api/chapcam/")) return json({ success: false, disabled: true, error: "Le moteur externe est désactivé pendant la construction et les tests gratuits. Aucune session payante ne sera lancée." }, 410);
 
   if (path === "/api/health" && method === "GET") {
     try {
