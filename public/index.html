@@ -1608,7 +1608,33 @@ function drawPhotoAvatarFace(points, canvas, ctx) {
  const opacity=Number($('imageOpacity')?.value??100)/100;
  ctx.save();
  ctx.globalAlpha=opacity;
- /* Le maillage transfère les mouvements du visage vers la photo importée. */
+
+ /* Première couche : portrait ovale complet, calé sur le visage suivi.
+    Cela rend le déplacement visible même lorsque le maillage fin est discret. */
+ const liveXs=smoothedPhotoMesh.map(p=>p.x), liveYs=smoothedPhotoMesh.map(p=>p.y);
+ const minX=Math.min(...liveXs), maxX=Math.max(...liveXs);
+ const minY=Math.min(...liveYs), maxY=Math.max(...liveYs);
+ const leftEye=smoothedPhotoMesh[33], rightEye=smoothedPhotoMesh[263];
+ const angle=leftEye&&rightEye?Math.atan2(rightEye.y-leftEye.y,rightEye.x-leftEye.x):0;
+ const sourceBounds=photoSourceFaceBounds;
+ if(sourceBounds&&maxX>minX&&maxY>minY){
+  const sx=sourceBounds.x*image.naturalWidth;
+  const sy=sourceBounds.y*image.naturalHeight;
+  const sw=sourceBounds.width*image.naturalWidth;
+  const sh=sourceBounds.height*image.naturalHeight;
+  const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  const dw=(maxX-minX)*1.18, dh=(maxY-minY)*1.22;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.ellipse(0,0,dw*.51,dh*.51,0,0,Math.PI*2);
+  ctx.clip();
+  ctx.drawImage(image,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);
+  ctx.restore();
+ }
+
+ /* Deuxième couche : le maillage suit les yeux, la bouche et les contours. */
  for(const triangle of triangles){
   if(triangle[0]>=count||triangle[1]>=count||triangle[2]>=count) continue;
   drawPhotoMeshTriangle(image,source,smoothedPhotoMesh,triangle,ctx);
