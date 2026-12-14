@@ -65,6 +65,18 @@ small,.muted{color:var(--muted)}
 .camera-options{margin-top:14px}
 #liveVoiceCard[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
+.identity-flow{border-color:#68458a;background:linear-gradient(145deg,rgba(104,69,138,.22),rgba(18,13,27,.96));}
+.identity-flow-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.identity-flow-tag{font-size:10px;letter-spacing:1.2px;color:#e0c9ff;border:1px solid #75539a;border-radius:999px;padding:6px 9px}
+.identity-flow h3{font-size:21px;margin:15px 0 8px}
+.identity-flow>p{color:#c4b7d2;line-height:1.6}
+.identity-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.identity-steps div{background:#100b19;border:1px solid #46315c;border-radius:13px;padding:12px;min-width:0}
+.identity-steps strong{display:block;color:#c99aff;font-size:19px;margin-bottom:7px}
+.identity-steps span{font-size:12px;line-height:1.4;color:#f2eaff}
+.identity-flow .identity-flow-note{font-size:12px;border-top:1px solid #49365f;padding-top:13px;margin-bottom:0}
+.identity-flow-note strong{color:#e3caff}
+@media(max-width:480px){.identity-steps{grid-template-columns:1fr}.identity-steps div{display:flex;align-items:center;gap:12px}.identity-steps strong{margin:0}}
 .camera-stage{min-height:260px}
 @media(min-width:800px){.camera-stage{min-height:340px}}
 .preview{
@@ -367,10 +379,25 @@ footer{color:#8195a7;border-top-color:#203548}
 </nav>
 <p class="studio-simple-tip">Parcours conseillé : importez une photo, préparez votre profil vocal, puis lancez le suivi caméra.</p>
 
+<section class="identity-flow card" id="identityFlow" aria-labelledby="identityFlowTitle">
+ <div class="identity-flow-head">
+  <span class="section-kicker">IDENTITÉ VIRTUELLE PERSONNELLE</span>
+  <span class="identity-flow-tag">PHOTO + MOUVEMENTS</span>
+ </div>
+ <h3 id="identityFlowTitle">Mon image devient mon identité virtuelle</h3>
+ <p>Choisissez une photo qui définit l’apparence de votre avatar. La caméra capture ensuite vos mouvements corporels pour piloter l’aperçu.</p>
+ <div class="identity-steps">
+  <div><strong>01</strong><span>Importer ma photo</span></div>
+  <div><strong>02</strong><span>Activer la caméra</span></div>
+  <div><strong>03</strong><span>Suivre tout le corps</span></div>
+ </div>
+ <p class="identity-flow-note"><strong>État actuel :</strong> l’importation de photo et le suivi caméra du visage, des mains et du corps sont présents. La transformation photoréaliste de toute la photo en avatar animé, pilotée par le squelette complet, nécessite encore un moteur IA dédié.</p>
+</section>
+
 <section class="card" id="imageSection">
- <h3>1. AJOUTER MON IMAGE</h3>
+ <h3>1. IMPORTER MA PHOTO D’IDENTITÉ</h3>
  <div class="preview image-preview" id="photoPreview">
-  <p class="muted">Votre image apparaîtra ici</p>
+  <p class="muted">Votre photo de référence apparaîtra ici</p>
  </div>
  <div class="photo-bg-controls">
   <label for="photoBackgroundMode">Arrière-plan de ma photo</label>
@@ -457,7 +484,7 @@ footer{color:#8195a7;border-top-color:#203548}
  <div class="camera-stage" id="cameraStage">
   <p class="muted" id="cameraPlaceholder"
      style="text-align:center;padding:85px 10px">
-   Activez la caméra pour détecter votre visage et vos mouvements.
+   Activez la caméra pour suivre votre visage, vos mains et les mouvements de votre corps.
   </p>
  </div>
 
@@ -474,7 +501,7 @@ footer{color:#8195a7;border-top-color:#203548}
   <p class="status" id="recordStatus">L’enregistrement reste sur votre appareil.</p>
  </div>
 
- <h4>Suivi des mouvements du corps</h4>
+ <h4>Suivi des mouvements de tout le corps</h4>
  <div class="metrics">
   <div class="metric"><strong id="bodyPoints">0/33</strong><span>Points détectés</span></div>
   <div class="metric"><strong id="bodyState">OFF</strong><span>Corps</span></div>
@@ -971,7 +998,7 @@ $('imageInput').onchange = () => {
  photoUrl = URL.createObjectURL(file);
  photoAvatarImage = new Image();
  photoAvatarImage.onload = () => {
-  $('imageStatus').textContent = 'Photo chargée. Repérage du visage…';
+  $('imageStatus').textContent = 'Photo de référence chargée. Préparation de l’identité…';
   preparePhotoFace(photoAvatarImage);
   drawPhotoPreview();
   if($('photoBackgroundMode').value==='custom')createPhotoCutout(photoAvatarImage);
@@ -979,7 +1006,7 @@ $('imageInput').onchange = () => {
  photoAvatarImage.src = photoUrl;
 
  drawPhotoPreview();
- $('imageStatus').textContent = 'Image importée avec succès. Transparence : ' + $('imageOpacity').value + '%.';
+ $('imageStatus').textContent = 'Photo d’identité importée. Transparence : ' + $('imageOpacity').value + '%.';
 };
 
 $('removeImage').onclick = () => {
