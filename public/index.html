@@ -204,6 +204,94 @@ header h1{font-size:14px;letter-spacing:2.5px;font-weight:800}header small{font-
 @media(max-width:900px){main{padding:0 18px 35px}.app-layout{grid-template-columns:1fr;gap:0}.sidebar{position:sticky;top:0;z-index:20;min-height:0;display:flex;flex-direction:row;align-items:center;gap:5px;overflow-x:auto;padding:9px 0;background:#08080df5;border-right:0;border-bottom:1px solid #24212e}.sidebar-label,.sidebar-bottom{display:none}.side-link{flex:none;white-space:nowrap;padding:9px 11px;font-size:10px}.side-link span{font-size:14px;width:auto}.main-column{padding-top:4px}}
 @media(max-width:620px){main{padding:0 12px 28px}header{height:67px}.dashboard-welcome{grid-template-columns:1fr;padding:23px 18px;margin:15px 0 24px;min-height:0}.welcome-copy h2{font-size:34px}.welcome-visual{min-height:180px}.visual-core{width:112px;height:112px}.visual-core span{font-size:42px}.orbit-one{width:195px;height:145px}.orbit-two{width:145px;height:195px}.tag-live{left:5%}.tag-ai{right:5%}.workspace-title{align-items:flex-start;flex-direction:column}.module-grid{grid-template-columns:1fr 1fr;gap:8px}.module-card{min-height:190px;padding:13px}.module-card strong{font-size:12px}.module-card small{font-size:9px}.module-status{font-size:7px;letter-spacing:.8px}.module-link{font-size:9px}.module-roadmap{align-items:flex-start;flex-direction:column}.studio-heading{padding-top:34px}.studio-heading h2{font-size:21px}.card{padding:14px}.studio-nav{overflow-x:auto;flex-wrap:nowrap}.studio-nav a{white-space:nowrap;flex:none}}
 @media(max-width:380px){.module-grid{grid-template-columns:1fr}.side-link{padding:8px 9px}.side-link span{display:none}}
+
+/* NOUVELLE IDENTITE VISUELLE — OBSIDIAN / ELECTRIC BLUE */
+:root{
+ color-scheme:dark;
+ --bg:#070b12;
+ --panel:#101925;
+ --line:#26384b;
+ --violet:#53c8ff;
+ --pink:#8de7ff;
+ --muted:#9aabba;
+}
+body{background:#070b12;color:#edf5fc}
+main{max-width:1320px;padding:24px 30px 64px}
+header{display:flex;align-items:center;gap:14px;padding:10px 0 22px;border-bottom:1px solid #1c2b3b}
+.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#8de7ff,#168bd0);color:#04121d;box-shadow:0 8px 28px #168bd044;font-size:17px}
+header h1{font-size:15px;letter-spacing:3px;color:#f4f9ff}
+header small{color:#7894a9;letter-spacing:2px}
+.app-layout{display:block}
+.sidebar{position:static;min-height:0;margin:16px 0 24px;padding:8px 0;border:1px solid #1d3042;border-radius:16px;background:#0c1520;display:flex;flex-direction:row;align-items:center;gap:5px;overflow-x:auto}
+.sidebar-label,.sidebar-bottom{display:none}
+.side-link{white-space:nowrap;flex:0 0 auto;padding:11px 14px;border:1px solid transparent;border-radius:10px;color:#9eafbf;font-size:12px}
+.side-link span{color:#61cfff}
+.side-link:hover,.side-link.active{background:#10283a;border-color:#24516b;color:#e8f8ff}
+.main-column{padding:0;min-width:0}
+.dashboard-welcome{min-height:340px;margin:0 0 34px;padding:42px 44px;border:1px solid #24445c;border-radius:24px;background:radial-gradient(ellipse at 82% 48%,#0d8dc52c,transparent 42%),linear-gradient(120deg,#101d2a,#0b111b 72%);box-shadow:0 22px 60px #0005}
+.eyebrow,.section-kicker,.studio-heading>span{color:#63d4ff;letter-spacing:2px}
+.welcome-copy h2{color:#f2f8ff;font-size:clamp(34px,5vw,56px);letter-spacing:-1.8px}
+.welcome-copy h2 span{color:#63d4ff}
+.welcome-copy p{color:#a8bac9;line-height:1.8}
+.welcome-actions button,button.primary,.studio-heading button{background:linear-gradient(110deg,#72dcff,#249dd9);color:#04121d;border:0;border-radius:11px;font-weight:850;box-shadow:0 8px 25px #1b9fd933}
+.privacy-note{color:#8298aa}
+.welcome-visual{min-height:270px}
+.visual-orbit{border-color:#4ecbff55}
+.visual-core{background:linear-gradient(145deg,#174968,#0c1b2a);border:1px solid #5bcfff;box-shadow:0 0 75px #1aa8df33,inset 0 0 30px #68d8ff18}
+.visual-core span{color:#e5f9ff}
+.visual-core small{color:#8bdfff}
+.visual-tag{background:#0b1925;border-color:#2c6887;color:#b9ecff}
+.workspace-title h2{color:#f1f7fc}
+.module-card,.card,.panel,.studio-panel{background:linear-gradient(145deg,#111e2b,#0c141e);border:1px solid #24394b;border-radius:17px;box-shadow:0 12px 35px #0003}
+.module-card{padding:21px;transition:transform .2s,border-color .2s,background .2s}
+.module-card:hover{transform:translateY(-4px);border-color:#3c9ac2;background:#122537}
+.module-icon{background:#102c40;color:#72dcff;border:1px solid #245a78;border-radius:12px}
+.module-card strong{color:#f1f8ff}
+.module-card small{color:#9db0c0;line-height:1.65}
+.module-link{color:#6dd7ff}
+.module-status.available{color:#79e2c0}
+.module-status.partial{color:#f1cf82}
+.module-status.planned{color:#8ca8bb}
+.workspace-section,.roadmap-section{margin-bottom:36px}
+.workspace-title{margin-bottom:17px}
+.workspace-count{color:#7894a9}
+.roadmap{border-color:#22394b;background:#0d1722;border-radius:16px}
+.studio-heading{border-bottom:1px solid #203548}
+.studio-heading h2{color:#f2f8ff}
+.studio-nav{border-bottom-color:#203548}
+.studio-nav a{color:#9db1c1}
+.studio-nav a.active,.studio-nav a:hover{color:#76dcff;border-color:#55cfff}
+.camera-stage,.preview,.video-preview{background:#050a10;border:1px solid #29445a;border-radius:16px}
+.card h3,.card h2,.panel h3{color:#eef7ff}
+label{color:#a9bdcc}
+input,select,textarea{background:#08131e!important;color:#edf8ff!important;border:1px solid #29445a!important;border-radius:9px}
+input:focus,select:focus,textarea:focus{outline:2px solid #46c5fa55;border-color:#55cfff!important}
+button{transition:filter .2s,transform .2s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button:not(.welcome-actions button){border-radius:10px}
+footer{color:#8195a7;border-top-color:#203548}
+@media(max-width:760px){
+ main{padding:14px 13px 42px}
+ header{padding:6px 2px 16px}
+ .sidebar{margin:12px 0 18px;padding:6px;gap:4px;border-radius:12px}
+ .side-link{font-size:11px;padding:10px 11px}
+ .dashboard-welcome{grid-template-columns:1fr;gap:10px;padding:26px 21px;min-height:0}
+ .welcome-copy h2{font-size:34px}
+ .welcome-visual{min-height:190px}
+ .orbit-one{width:180px;height:145px}.orbit-two{width:145px;height:180px}
+ .visual-core{width:112px;height:112px;border-radius:30px}
+ .visual-core span{font-size:43px}
+ .tag-live{left:4%;top:13%}.tag-ai{right:3%;bottom:12%}
+ .module-grid{grid-template-columns:1fr}
+ .workspace-title{align-items:flex-start;gap:8px;flex-direction:column}
+}
+@media(min-width:761px) and (max-width:1050px){
+ main{padding:20px 18px 50px}
+ .app-layout{display:block}
+ .sidebar{min-height:0}
+ .module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 </head>
 
