@@ -391,18 +391,23 @@ footer{color:#8195a7;border-top-color:#203548}
   <div><strong>02</strong><span>Activer la caméra</span></div>
   <div><strong>03</strong><span>Suivre tout le corps</span></div>
  </div>
- <p class="identity-flow-note"><strong>État actuel :</strong> l’importation de photo et le suivi caméra du visage, des mains et du corps sont présents. La transformation photoréaliste de toute la photo en avatar animé, pilotée par le squelette complet, nécessite encore un moteur IA dédié.</p>
+ <p class="identity-flow-note"><strong>Objectif central :</strong> ta photo doit devenir ton apparence virtuelle et te remplacer à l’écran. La caméra doit piloter cette identité sur tout le corps : visage, tête, épaules, bras, mains, jambes et pieds. Le suivi MediaPipe actuel détecte les mouvements, mais ne réalise pas encore ce remplacement photoréaliste.</p>
 </section>
 
-<section class="card" id="viggleLiveBridge" style="margin:18px 0;padding:20px;border:1px solid rgba(166,108,255,.55);background:linear-gradient(135deg,rgba(116,63,170,.18),rgba(19,13,29,.96));border-radius:18px">
- <span class="section-kicker">MOTEUR D’ANIMATION EXTERNE</span>
- <h3 style="margin:9px 0">ANIMATION IA EN DIRECT</h3>
- <p class="muted">Pour tester dès maintenant une vraie animation à partir d’une seule photo, LIVE BARA BLACK te donne accès à Viggle LIVE. Ce service utilise la webcam pour reproduire les expressions du visage et les mouvements du corps sur ton personnage.</p>
+<section class="card" id="viggleLiveBridge" style="margin:18px 0;padding:20px;border:1px solid rgba(166,108,255,.65);background:linear-gradient(135deg,rgba(116,63,170,.2),rgba(19,13,29,.97));border-radius:18px">
+ <span class="section-kicker">TEST DU REMPLACEMENT VISUEL EN DIRECT</span>
+ <h3 style="margin:9px 0">MA PHOTO ME REMPLACE EN DIRECT</h3>
+ <p class="muted">C’est le résultat que nous voulons pour LIVE BARA BLACK : importer ta propre photo comme identité, activer la webcam, puis voir cette identité reproduire tes expressions et tes mouvements corporels en direct.</p>
  <div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0">
-  <a href="https://viggle.ai/viggle-live" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border-radius:12px;background:linear-gradient(110deg,#9d62ed,#d65fe8);color:white;text-decoration:none;font-weight:800">OUVRIR VIGGLE LIVE ↗</a>
-  <a href="https://viggle.ai/doc" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border:1px solid #8054a9;border-radius:12px;color:#e8d9ff;text-decoration:none;font-weight:700">VOIR L’API DÉVELOPPEUR</a>
+  <a href="https://viggle.ai/viggle-live" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border-radius:12px;background:linear-gradient(110deg,#9d62ed,#d65fe8);color:white;text-decoration:none;font-weight:800">TESTER MON AVATAR EN DIRECT ↗</a>
+  <a href="https://viggle.ai/doc/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border:1px solid #8054a9;border-radius:12px;color:#e8d9ff;text-decoration:none;font-weight:700">DOCUMENTATION TECHNIQUE</a>
  </div>
- <p class="muted" style="font-size:.88rem">Important : Viggle s’ouvre dans un nouvel onglet et demande son propre compte ainsi que l’autorisation caméra. Cette passerelle ne signifie pas que son moteur est déjà intégré dans notre site. La connexion API sécurisée sera ajoutée séparément, avec une clé stockée côté serveur.</p>
+ <ol class="muted" style="padding-left:22px;line-height:1.7">
+  <li>Ouvre Viggle LIVE et connecte-toi à ton compte.</li>
+  <li>Dans Viggle, importe à nouveau la même photo que dans LIVE BARA BLACK.</li>
+  <li>Autorise la caméra et le micro, puis démarre la session LIVE.</li>
+ </ol>
+ <p class="muted" style="font-size:.88rem"><strong>À savoir :</strong> ce bouton ouvre le service externe ; la photo choisie ici n’y est pas transférée automatiquement. Viggle propose un accès gratuit limité à de courtes sessions. Le moteur n’est pas encore intégré à la caméra de LIVE BARA BLACK.</p>
 </section>
 
 <section class="card" id="imageSection">
