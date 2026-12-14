@@ -2034,7 +2034,7 @@ async function startCamera() {
       previewCtx.translate(avatarPreview.width,0);
       previewCtx.scale(-1,1);
       if(liveVideo?.readyState>=2)previewCtx.drawImage(liveVideo,0,0,avatarPreview.width,avatarPreview.height);
-      previewCtx.drawImage(canvas,0,0,avatarPreview.width,avatarPreview.height);
+      /* Aperçu propre : ne pas recopier le canvas de tracking qui contient les repères faciaux violets. */
       previewCtx.restore();
       avatarPreview.hidden=false;
       $("avatarPreviewPlaceholder").hidden=true;
