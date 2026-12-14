@@ -670,11 +670,11 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
  <h3>Mon avatar</h3>
  <div class="avatar-preview-panel" style="margin:12px 0 16px;padding:12px;border:1px solid rgba(190,119,255,.42);border-radius:16px;background:linear-gradient(145deg,rgba(111,53,177,.16),rgba(12,10,18,.96))">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><strong>APERÇU VISUEL EN DIRECT</strong><span id="avatarPreviewStatus" class="roadmap-state">SUIVI CAMÉRA</span></div>
-  <div id="avatarPreviewStage" class="camera-stage" style="min-height:220px;overflow:hidden;border-radius:12px;background:#09070d;display:grid;place-items:center">
-   <p id="avatarPreviewPlaceholder" class="muted" style="text-align:center;padding:48px 12px">Importe ta photo, puis active la caméra pour afficher ici le suivi en direct.</p>
-   <canvas id="avatarPreviewCanvas" hidden style="display:block;width:100%;height:auto;max-height:65vh;object-fit:contain"></canvas>
+  <div id="avatarPreviewStage" class="camera-stage" style="min-height:260px;overflow:hidden;border-radius:12px;background:#09070d;display:grid;place-items:center">
+   <p id="avatarPreviewPlaceholder" class="muted" style="text-align:center;padding:48px 12px">Importe ta photo d’identité. Elle apparaîtra ici comme personnage de référence.</p>
+   <img id="avatarIdentityPreview" hidden alt="Personnage de référence à animer" style="display:block;width:100%;height:auto;max-height:65vh;object-fit:contain">
   </div>
-  <p class="muted" style="margin:9px 2px 0">Aperçu caméra et suivi des mouvements uniquement. Le masque facial expérimental est désactivé pour éviter les déformations. Le remplacement complet de ton identité reste à intégrer.</p>
+  <p class="muted" style="margin:9px 2px 0">La photo importée est le personnage de sortie. La caméra sert uniquement à capter les mouvements et n’est pas affichée ici. Le moteur d’animation de l’identité complète reste à intégrer.</p>
  </div>
  <div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
   <strong id="avatarLiveExpression">En attente de ta caméra</strong>
@@ -1028,6 +1028,19 @@ async function createPhotoCutout(image) {
   drawPhotoPreview();
  }catch(e){photoCutoutDataUrl=null;$('photoBackgroundStatus').textContent='Détourage indisponible sur cet appareil. Le fond original reste intact.';}
 }
+function updateAvatarIdentityPreview(){
+ const image=$('avatarIdentityPreview');
+ const placeholder=$('avatarPreviewPlaceholder');
+ const status=$('avatarPreviewStatus');
+ if(!image||!placeholder||!status)return;
+ if(photoUrl&&photoAvatarImage){
+  image.src=photoUrl; image.hidden=false; placeholder.hidden=true;
+  status.textContent='PHOTO DE RÉFÉRENCE';
+ }else{
+  image.removeAttribute('src'); image.hidden=true; placeholder.hidden=false;
+  status.textContent='EN ATTENTE DE PHOTO';
+ }
+}
 function drawPhotoPreview(){
  const preview=$('photoPreview');if(!photoAvatarImage)return;
  if($('photoBackgroundMode').value!=='custom'){
@@ -1079,6 +1092,7 @@ $('imageInput').onchange = () => {
   $('imageStatus').textContent = 'Photo de référence chargée. Préparation de l’identité…';
   preparePhotoFace(photoAvatarImage);
   drawPhotoPreview();
+  updateAvatarIdentityPreview();
   if($('photoBackgroundMode').value==='custom')createPhotoCutout(photoAvatarImage);
  };
  photoAvatarImage.src = photoUrl;
@@ -1105,6 +1119,7 @@ $('removeImage').onclick = () => {
  applyImageOpacity();
  $('photoPreview').innerHTML =
   '<p class="muted">Votre image apparaîtra ici</p>';
+ updateAvatarIdentityPreview();
  $('imageStatus').textContent = 'Aucune image sélectionnée';
 };
 
@@ -2024,24 +2039,8 @@ async function startCamera() {
      drawHands(handResult, canvas, ctx);
      drawFace(faceResult, canvas, ctx);
 
-     const avatarPreview=$("avatarPreviewCanvas");
-     if(avatarPreview){
-      if(avatarPreview.width!==canvas.width||avatarPreview.height!==canvas.height){avatarPreview.width=canvas.width;avatarPreview.height=canvas.height;}
-      const previewCtx=avatarPreview.getContext("2d");
-      const liveVideo=$("cameraStage").querySelector("video");
-      previewCtx.clearRect(0,0,avatarPreview.width,avatarPreview.height);
-      previewCtx.save();
-      previewCtx.translate(avatarPreview.width,0);
-      previewCtx.scale(-1,1);
-      if(liveVideo?.readyState>=2)previewCtx.drawImage(liveVideo,0,0,avatarPreview.width,avatarPreview.height);
-      /* Aperçu propre : ne pas recopier le canvas de tracking qui contient les repères faciaux violets. */
-      previewCtx.restore();
-      avatarPreview.hidden=false;
-      $("avatarPreviewPlaceholder").hidden=true;
-      $("avatarPreviewStatus").textContent=$("faceState").textContent==="ACTIF"?"SUIVI CAMÉRA":"RECHERCHE DU VISAGE";
-     }
-
-     frameCount++;
+     /* La caméra sert uniquement à capter les mouvements. La sortie visuelle reste la photo d’identité importée. */
+      frameCount++;
 
      const fpsNow = performance.now();
 
