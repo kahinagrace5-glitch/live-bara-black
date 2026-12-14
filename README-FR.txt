@@ -9,7 +9,11 @@ Ce paquet conserve l'interface `public/index.html` fournie et ajoute un Worker C
   - `POST /api/auth/register` avec `{ "email": "...", "password": "..." }`
   - `POST /api/auth/login` avec `{ "email": "...", "password": "..." }`
   - `GET /api/auth/me`
-  - `POST /api/auth/logout`\n- Prépare le proxy serveur ChapCam (la clé reste dans Cloudflare) :\n  - `GET /api/chapcam/verify` : vérifie la clé et le solde, compte connecté requis.\n  - `POST /api/chapcam/session` : ouvre une session live_transform, compte connecté requis.\n  - `POST /api/chapcam/session/:id/end` : arrête une session appartenant au compte connecté.
+  - `POST /api/auth/logout`
+- Prépare le proxy serveur ChapCam (la clé reste dans Cloudflare) :
+  - `GET /api/chapcam/verify` : vérifie la clé et le solde, compte connecté requis.
+  - `POST /api/chapcam/session` : ouvre une session live_transform, compte connecté requis.
+  - `POST /api/chapcam/session/:id/end` : arrête une session appartenant au compte connecté.
 - Stocke les mots de passe sous forme de dérivés PBKDF2 et ne stocke que le hash des jetons de session.
 
 ## Important
@@ -23,7 +27,10 @@ Le Worker actuel a été créé comme site statique uniquement. Le proxy ChapCam
 3. Dans ce dossier, exécuter `npx wrangler login`.
 4. Appliquer le schéma à la base existante :
    `npx wrangler d1 execute live-bara-black-db --remote --file=./schema.sql`
-5. Ajouter le secret côté Worker, sans le mettre dans GitHub ni dans le navigateur :\n   `npx wrangler secret put CHAPCAM_API_KEY`\n   Coller la clé ChapCam dans le terminal sécurisé, puis valider.\n6. Déployer :
+5. Ajouter le secret côté Worker, sans le mettre dans GitHub ni dans le navigateur :
+   `npx wrangler secret put CHAPCAM_API_KEY`
+   Coller la clé ChapCam dans le terminal sécurisé, puis valider.
+6. Déployer :
    `npx wrangler deploy`
 7. Tester :
    ouvrir `https://live-bara-black.kahinagrace5.workers.dev/api/health`
