@@ -751,6 +751,8 @@ let photoCutoutDataUrl = null;
 let photoBackgroundUrl = null;
 let photoBackgroundFile = null;
 let photoFaceLandmarker = null;
+let photoPoseLandmarker = null;
+let photoSourcePoseLandmarks = null;
 let liveSegmenter = null;
 let liveBackgroundImage = null;
 let liveBackgroundVideo = null;
@@ -1097,6 +1099,7 @@ $('removeImage').onclick = () => {
  $('photoBackgroundInput').value='';$('photoBackgroundMode').value='original';
  photoSourceFaceBounds = null;
  photoSourceFaceLandmarks = null;
+ photoSourcePoseLandmarks = null;
  photoMeshTriangles = null;
  smoothedPhotoMesh = null;
  smoothedPhotoFace = null;
@@ -1563,6 +1566,7 @@ function drawPhotoMeshTriangle(image, source, target, triangle, ctx) {
 async function preparePhotoFace(image) {
  photoSourceFaceBounds = null;
  photoSourceFaceLandmarks = null;
+ photoSourcePoseLandmarks = null;
  photoMeshTriangles = null;
  smoothedPhotoMesh = null;
  if (!image || !image.complete || !image.naturalWidth) return;
@@ -1599,6 +1603,35 @@ async function preparePhotoFace(image) {
   }
   photoSourceFaceLandmarks = landmarks || null;
   photoMeshTriangles = landmarks ? buildPhotoMeshTriangles() : null;
+
+  /* Détection indépendante de la posture dans la photo de référence.
+     Ces repères serviront à construire le transfert de silhouette vers
+     les mouvements captés par la caméra, sans lancer de service payant. */
+  if (!photoPoseLandmarker) {
+   photoPoseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+    baseOptions: {
+     modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+     delegate:'CPU'
+    },
+    runningMode:'IMAGE',
+    numPoses:1,
+    minPoseDetectionConfidence:0.30,
+    minPosePresenceConfidence:0.30,
+    minTrackingConfidence:0.30
+   });
+  }
+  try {
+   const poseResult = photoPoseLandmarker.detect(sourceCanvas);
+   photoSourcePoseLandmarks = poseResult.landmarks?.[0] || null;
+   if (!photoSourcePoseLandmarks?.length && sourceCanvas.width!==image.naturalWidth) {
+    const originalPose = photoPoseLandmarker.detect(image);
+    photoSourcePoseLandmarks = originalPose.landmarks?.[0] || null;
+   }
+  } catch(poseError) {
+   console.warn('LIVE BARA BLACK photo pose detection:',poseError);
+   photoSourcePoseLandmarks = null;
+  }
+
   if (!landmarks?.length) {
    if ($('imageStatus')) $('imageStatus').textContent='Photo chargée, mais visage non détecté. Essaie un portrait net, de face et sans visage masqué.';
    return;
@@ -1609,7 +1642,7 @@ async function preparePhotoFace(image) {
   const minY=Math.max(0,Math.min(...ys)-0.13);
   const maxY=Math.min(1,Math.max(...ys)+0.10);
   photoSourceFaceBounds={x:minX,y:minY,width:maxX-minX,height:maxY-minY};
-  if ($('imageStatus')) $('imageStatus').textContent='Visage repéré dans ta photo. Le cadrage personnalisé est prêt.';
+  if ($('imageStatus')) $('imageStatus').textContent=photoSourcePoseLandmarks?.length ? 'Visage et posture repérés dans ta photo. Les repères du corps sont prêts pour le transfert d’identité.' : 'Visage repéré dans ta photo. Posture complète non détectée : essaie une photo où le haut du corps ou toute la personne est visible.';
  } catch(error) {
   console.error('LIVE BARA BLACK photo face detection:',error);
   if ($('imageStatus')) $('imageStatus').textContent='Photo chargée, mais la détection automatique a échoué sur cet appareil. Tu peux essayer une autre photo.';
