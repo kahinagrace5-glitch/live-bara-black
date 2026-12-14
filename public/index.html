@@ -304,6 +304,52 @@ footer{color:#8195a7;border-top-color:#203548}
  .module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+/* SIMPLIFICATION DU STUDIO — priorité à l’aperçu plein écran */
+html,body{width:100%;min-height:100%;margin:0;background:#08080d}
+body{overflow-x:hidden}
+main{width:100%;max-width:none;margin:0;padding:0 18px 18px}
+header{height:58px;margin:0;padding:0 4px;border:0}
+.app-layout{display:block;width:100%;min-height:calc(100svh - 58px)}
+.sidebar,.dashboard-welcome,.workspace-section,.module-roadmap,
+.studio-heading,.studio-nav,.studio-simple-tip,.identity-flow,
+#viggleLiveBridge,#avatarSection,footer{display:none!important}
+.main-column{width:100%;min-width:0;padding:0;display:flex;flex-direction:column;gap:10px}
+#trackingSection{order:1;display:flex;flex-direction:column;flex:1;min-height:calc(100svh - 82px);margin:0;padding:10px;border:0;border-radius:0;background:transparent}
+#imageSection{order:2;margin:0;padding:14px}
+#voiceSection{order:3;margin:0;padding:14px}
+#micSection{order:4;margin:0}
+#liveVoiceCard{order:5}
+#trackingSection>h3{font-size:12px;margin:2px 0 8px;color:#bda0e9}
+#trackingSection .camera-stage{width:100%;flex:1;min-height:48svh;aspect-ratio:auto;border-radius:16px;background:#050509;border:1px solid #332744}
+#trackingSection .camera-stage video,#trackingSection .camera-stage canvas{object-fit:contain}
+#trackingSection>.actions{margin-top:10px}
+#trackingSection>.actions button{min-height:48px}
+#trackingSection>.status{margin:8px 0 0}
+#trackingSection>details{margin-top:8px}
+#trackingSection>p.muted{display:none}
+#imageSection .image-controls{display:none}
+#imageSection .preview{min-height:110px;max-height:190px}
+#imageSection .photo-bg-controls{margin:10px 0 0;padding:10px}
+#imageSection .photo-bg-controls p{margin-bottom:0}
+#voiceSection>p.muted,#voiceSection>.status{font-size:11px;margin:8px 0}
+#voiceSourceCard{display:none!important}
+.simple-extra{background:#111019;border-color:#292435}
+@media(max-width:650px){
+ main{padding:0 10px 12px}
+ header{height:52px;padding:0 3px}
+ .logo{width:34px;height:34px;padding:0;border-radius:10px}
+ header h1{font-size:12px}
+ header small{font-size:8px}
+ #trackingSection{min-height:calc(100svh - 64px);padding:6px 0}
+ #trackingSection .camera-stage{min-height:55svh}
+ #imageSection,#voiceSection{padding:12px}
+}
+@media(min-width:900px){
+ #trackingSection{min-height:calc(100svh - 76px)}
+ #trackingSection .camera-stage{min-height:65svh}
+}
+
 </style>
 </head>
 
