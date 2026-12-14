@@ -315,7 +315,9 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 .app-layout{display:block;width:100%;min-height:calc(100svh - 58px)}
 .sidebar,.dashboard-welcome,.workspace-section,.module-roadmap,
 .studio-heading,.studio-nav,.studio-simple-tip,.identity-flow,
-#viggleLiveBridge,#avatarSection,footer{display:none!important}
+#viggleLiveBridge,footer{display:none!important}
+/* Garder le panneau principal de statut et de lancement accessible */
+#avatarSection{display:block!important}
 .main-column{width:100%;min-width:0;padding:0;display:flex;flex-direction:column;gap:10px}
 #trackingSection{order:1;display:flex;flex-direction:column;flex:1;min-height:calc(100svh - 82px);margin:0;padding:10px;border:0;border-radius:0;background:transparent}
 #imageSection{order:2;margin:0;padding:14px}
