@@ -1979,11 +1979,17 @@ async function startCamera() {
      if(avatarPreview){
       if(avatarPreview.width!==canvas.width||avatarPreview.height!==canvas.height){avatarPreview.width=canvas.width;avatarPreview.height=canvas.height;}
       const previewCtx=avatarPreview.getContext("2d");
+      const liveVideo=$("cameraStage").querySelector("video");
       previewCtx.clearRect(0,0,avatarPreview.width,avatarPreview.height);
+      previewCtx.save();
+      previewCtx.translate(avatarPreview.width,0);
+      previewCtx.scale(-1,1);
+      if(liveVideo?.readyState>=2)previewCtx.drawImage(liveVideo,0,0,avatarPreview.width,avatarPreview.height);
       previewCtx.drawImage(canvas,0,0,avatarPreview.width,avatarPreview.height);
+      previewCtx.restore();
       avatarPreview.hidden=false;
       $("avatarPreviewPlaceholder").hidden=true;
-      $("avatarPreviewStatus").textContent="SUIVI ACTIF";
+      $("avatarPreviewStatus").textContent=$("faceState").textContent==="ACTIF"?"VISAGE SUIVI":"CAMÉRA ACTIVE · RECHERCHE DU VISAGE";
      }
 
      frameCount++;
