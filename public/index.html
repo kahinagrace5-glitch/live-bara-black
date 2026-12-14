@@ -2205,16 +2205,30 @@ $('liveVoiceStop').onclick = () => {
 
 
 $('deviceCheck').onclick = async () => {
+ const button = $('deviceCheck');
+ const output = $('deviceCheckStatus');
+ button.disabled = true;
+ output.textContent = 'Analyse gratuite des capacités de cet appareil…';
  const checks = [];
- checks.push(window.isSecureContext ? 'Connexion sécurisée : OK' : 'Connexion sécurisée : indisponible');
- checks.push(navigator.mediaDevices?.getUserMedia ? 'Caméra navigateur : prise en charge' : 'Caméra navigateur : non prise en charge');
- checks.push(navigator.onLine ? 'Connexion Internet : active' : 'Connexion Internet : hors ligne');
+ const ua = navigator.userAgent || '';
+ const isAndroid = /Android/i.test(ua);
+ const isIPhone = /iPhone|iPod/i.test(ua);
+ const isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+ const isMobile = isAndroid || isIPhone || isIPad;
+ const deviceLabel = isAndroid ? 'Téléphone ou tablette Android détecté' : (isIPhone || isIPad) ? 'Appareil Apple mobile détecté' : 'Ordinateur ou autre appareil détecté';
+ checks.push(deviceLabel);
+ checks.push(window.isSecureContext ? 'Connexion sécurisée : OK' : 'Connexion sécurisée : requise pour la caméra');
+ checks.push(navigator.mediaDevices?.getUserMedia ? 'Caméra navigateur : compatible' : 'Caméra navigateur : non prise en charge');
+ checks.push(navigator.onLine ? 'Internet : connecté' : 'Internet : hors ligne');
  let webgl = false;
  try {
   const testCanvas = document.createElement('canvas');
   webgl = !!(testCanvas.getContext('webgl2') || testCanvas.getContext('webgl'));
  } catch {}
- checks.push(webgl ? 'Accélération graphique : disponible' : 'Accélération graphique : non détectée');
+ checks.push(webgl ? 'Graphiques WebGL : disponibles' : 'Graphiques WebGL : non détectés');
+ if (Number.isFinite(navigator.hardwareConcurrency)) checks.push('Cœurs processeur annoncés : ' + navigator.hardwareConcurrency);
+ if (Number.isFinite(navigator.deviceMemory)) checks.push('Mémoire annoncée par le navigateur : ' + navigator.deviceMemory + ' Go');
+ checks.push(('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'Écran tactile : détecté' : 'Écran tactile : non détecté');
  let cameraPermission = 'non vérifiée';
  try {
   if (navigator.permissions?.query) {
@@ -2224,7 +2238,9 @@ $('deviceCheck').onclick = async () => {
  } catch {}
  checks.push('Autorisation caméra : ' + cameraPermission);
  const ready = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && navigator.onLine && webgl;
- $('deviceCheckStatus').textContent = (ready ? 'Appareil prêt pour les tests locaux. ' : 'Quelques conditions restent à vérifier. ') + checks.join(' · ') + '. Aucun crédit utilisé.';
+ const profile = isMobile ? 'Profil mobile : aperçu et suivi à régler pour préserver la batterie et la fluidité.' : 'Profil ordinateur : capacités locales détectées.';
+ output.textContent = (ready ? 'Diagnostic terminé : appareil compatible avec les essais locaux. ' : 'Diagnostic terminé : certaines conditions doivent être vérifiées. ') + profile + ' ' + checks.join(' · ') + '. Aucun abonnement, crédit ou service externe utilisé. Ce diagnostic ne certifie pas encore le remplacement complet du personnage.';
+ button.disabled = false;
 };
 
 $('startAvatar').onclick = () => {
