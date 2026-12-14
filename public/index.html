@@ -669,22 +669,19 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 <section class="card" id="avatarSection">
  <h3>Mon avatar</h3>
  <div class="avatar-preview-panel" style="margin:12px 0 16px;padding:12px;border:1px solid rgba(190,119,255,.42);border-radius:16px;background:linear-gradient(145deg,rgba(111,53,177,.16),rgba(12,10,18,.96))">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><strong>APERÇU VISUEL EN DIRECT</strong><span id="avatarPreviewStatus" class="roadmap-state">EN ATTENTE</span></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><strong>APERÇU VISUEL EN DIRECT</strong><span id="avatarPreviewStatus" class="roadmap-state">SUIVI CAMÉRA</span></div>
   <div id="avatarPreviewStage" class="camera-stage" style="min-height:220px;overflow:hidden;border-radius:12px;background:#09070d;display:grid;place-items:center">
    <p id="avatarPreviewPlaceholder" class="muted" style="text-align:center;padding:48px 12px">Importe ta photo, puis active la caméra pour afficher ici le suivi en direct.</p>
    <canvas id="avatarPreviewCanvas" hidden style="display:block;width:100%;height:auto;max-height:65vh;object-fit:contain"></canvas>
   </div>
-  <p class="muted" style="margin:9px 2px 0">Cet écran affiche le rendu réel du suivi disponible sur cet appareil. Il ne simule pas le remplacement photoréaliste qui reste en développement.</p>
+  <p class="muted" style="margin:9px 2px 0">Aperçu caméra et suivi des mouvements uniquement. Le masque facial expérimental est désactivé pour éviter les déformations. Le remplacement complet de ton identité reste à intégrer.</p>
  </div>
  <div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
   <strong id="avatarLiveExpression">En attente de ta caméra</strong>
   <p class="muted" id="avatarLiveDetail" style="margin:5px 0 0">Ajoute ton image et active le suivi pour voir les réactions détectées.</p>
  </div>
  <p class="muted">
-  Le suivi corporel et facial est disponible dans cette version.
-  Le remplacement réel du visage, l’avatar animé et la transformation vocale
-  en direct sont encore en développement. Nous afficherons leur disponibilité
-  uniquement lorsqu’ils seront réellement opérationnels.
+  Cette version assure uniquement le suivi de la caméra, du visage et de la posture. Le transfert photoréaliste de ton identité sur tout le corps et la transformation vocale en direct ne sont pas encore intégrés.
  </p>
  <button class="big" id="startAvatar">VALIDER MON TEST GRATUIT</button>
  <p class="status" id="mainStatus">En attente de configuration.</p>
@@ -773,7 +770,7 @@ let handLandmarker = null;
 let animationFrame = null;
 let lastVideoTime = -1;
 let lastInferenceTime = 0;
-const INFERENCE_INTERVAL_MS = 125;
+const INFERENCE_INTERVAL_MS = 200;
 let frameCount = 0;
 let lastFpsTime = 0;
 let previousPoseForMotion = null;
@@ -1720,7 +1717,7 @@ function drawFace(result, canvas, ctx) {
  $('faceState').textContent = 'ACTIF';
 
  /* IMAGE PERSONNELLE : elle suit la position et l’inclinaison du visage */
- drawPhotoAvatarFace(points, canvas, ctx);
+ // Le remplacement facial expérimental est désactivé : il créait un masque déformé.
 
  /* L’image personnelle reste visible sans grille technique par-dessus. */
 
@@ -2041,7 +2038,7 @@ async function startCamera() {
       previewCtx.restore();
       avatarPreview.hidden=false;
       $("avatarPreviewPlaceholder").hidden=true;
-      $("avatarPreviewStatus").textContent=$("faceState").textContent==="ACTIF"?"VISAGE SUIVI":"CAMÉRA ACTIVE · RECHERCHE DU VISAGE";
+      $("avatarPreviewStatus").textContent=$("faceState").textContent==="ACTIF"?"SUIVI CAMÉRA":"RECHERCHE DU VISAGE";
      }
 
      frameCount++;
