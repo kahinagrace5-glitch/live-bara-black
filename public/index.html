@@ -676,7 +676,18 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   </div>
   <p class="muted" style="margin:9px 2px 0">La photo reste affichée sans animation pour le moment. La caméra peut capter les mouvements, mais le moteur qui doit animer toute cette personne en direct n’est pas encore connecté.</p>
  </div>
- <div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
+ <div class="avatar-live-readout" style="padding:14px;border:1px solid rgba(83,200,255,.35);border-radius:14px;background:rgba(30,120,170,.08);margin:12px 0">
+  <strong>CAMÉRA VIRTUELLE WINDOWS — SANS OBS</strong>
+  <p class="muted" style="margin:7px 0 10px">Pont local en préparation. Lance le compagnon Windows sur ce PC, puis saisis le code affiché. Aucun flux caméra ne sera envoyé tant que le moteur d’identité animé n’est pas intégré.</p>
+  <label for="virtualCameraPairCode">Code de jumelage à 6 chiffres</label>
+  <input id="virtualCameraPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code affiché sur le PC" style="width:100%;padding:13px;border-radius:11px;border:1px solid #36566b;background:#0c1620;color:white">
+  <div class="actions">
+   <button type="button" id="virtualCameraConnect">CONNECTER LE COMPAGNON</button>
+   <button type="button" class="secondary" id="virtualCameraDisconnect" disabled>DÉCONNECTER</button>
+  </div>
+  <p class="status" id="virtualCameraStatus" aria-live="polite">EN ATTENTE DU COMPAGNON WINDOWS · AUCUNE IMAGE TRANSMISE</p>
+ </div>
+<div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
   <strong id="avatarLiveExpression">En attente de ta caméra</strong>
   <p class="muted" id="avatarLiveDetail" style="margin:5px 0 0">Ajoute ton image et active le suivi pour voir les réactions détectées.</p>
  </div>
@@ -718,6 +729,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 </div>
 </main>
 
+<script src="./virtual-camera-bridge.js"></script>
 <script type="module">
 import {
  FilesetResolver,
@@ -2376,6 +2388,29 @@ window.addEventListener('pagehide', () => {
  if (photoUrl) URL.revokeObjectURL(photoUrl);
  if (voiceSourceUrl) URL.revokeObjectURL(voiceSourceUrl);
  if (extractedAudioUrl) URL.revokeObjectURL(extractedAudioUrl);
+});
+
+const virtualCameraCode = document.getElementById("virtualCameraPairCode");
+const virtualCameraConnect = document.getElementById("virtualCameraConnect");
+const virtualCameraDisconnect = document.getElementById("virtualCameraDisconnect");
+const virtualCameraStatus = document.getElementById("virtualCameraStatus");
+virtualCameraConnect?.addEventListener("click", async () => {
+  virtualCameraConnect.disabled = true;
+  virtualCameraStatus.textContent = "Connexion au compagnon Windows…";
+  try {
+    await window.BaraVirtualCameraBridge.connect(virtualCameraCode?.value.trim());
+    virtualCameraStatus.textContent = "COMPAGNON CONNECTÉ · CAMÉRA VIRTUELLE PRÊTE · EN ATTENTE DU MOTEUR D’IDENTITÉ (AUCUNE IMAGE TRANSMISE)";
+    virtualCameraDisconnect.disabled = false;
+  } catch (error) {
+    virtualCameraStatus.textContent = error?.message || "Connexion impossible.";
+  } finally {
+    virtualCameraConnect.disabled = false;
+  }
+});
+virtualCameraDisconnect?.addEventListener("click", () => {
+  window.BaraVirtualCameraBridge?.disconnect();
+  virtualCameraStatus.textContent = "COMPAGNON DÉCONNECTÉ · AUCUNE IMAGE TRANSMISE";
+  virtualCameraDisconnect.disabled = true;
 });
 </script>
 </body>
