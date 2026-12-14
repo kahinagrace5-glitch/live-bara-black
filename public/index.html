@@ -621,7 +621,11 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 
   </div>
  </details>
- <p class="status" id="cameraStatus">Caméra non activée.</p>
+ <p class="status" id="cameraStatus" aria-live="polite">Caméra non activée.</p>
+ <div class="device-check" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px;border:1px solid rgba(166,108,255,.28);border-radius:12px;background:rgba(110,65,160,.08)">
+  <button class="secondary" id="deviceCheck" type="button">Vérifier mon appareil</button>
+  <p class="status" id="deviceCheckStatus" aria-live="polite" style="margin:0;flex:1;min-width:180px">Diagnostic gratuit : aucune session externe ne sera ouverte.</p>
+ </div>
  <p class="muted">
   Les tracés violets représentent les points du corps et les contours
   du visage détectés par la caméra.
@@ -674,7 +678,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   en direct sont encore en développement. Nous afficherons leur disponibilité
   uniquement lorsqu’ils seront réellement opérationnels.
  </p>
- <button class="big" id="startAvatar">DÉMARRER MON AVATAR</button>
+ <button class="big" id="startAvatar">VALIDER MON TEST GRATUIT</button>
  <p class="status" id="mainStatus">En attente de configuration.</p>
 </section>
 
@@ -2093,22 +2097,41 @@ $('liveVoiceStop').onclick = () => {
 
 
 
+$('deviceCheck').onclick = async () => {
+ const checks = [];
+ checks.push(window.isSecureContext ? 'Connexion sécurisée : OK' : 'Connexion sécurisée : indisponible');
+ checks.push(navigator.mediaDevices?.getUserMedia ? 'Caméra navigateur : prise en charge' : 'Caméra navigateur : non prise en charge');
+ checks.push(navigator.onLine ? 'Connexion Internet : active' : 'Connexion Internet : hors ligne');
+ let webgl = false;
+ try {
+  const testCanvas = document.createElement('canvas');
+  webgl = !!(testCanvas.getContext('webgl2') || testCanvas.getContext('webgl'));
+ } catch {}
+ checks.push(webgl ? 'Accélération graphique : disponible' : 'Accélération graphique : non détectée');
+ let cameraPermission = 'non vérifiée';
+ try {
+  if (navigator.permissions?.query) {
+   const permission = await navigator.permissions.query({ name: 'camera' });
+   cameraPermission = permission.state === 'granted' ? 'autorisée' : permission.state === 'denied' ? 'refusée' : 'à demander';
+  }
+ } catch {}
+ checks.push('Autorisation caméra : ' + cameraPermission);
+ const ready = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && navigator.onLine && webgl;
+ $('deviceCheckStatus').textContent = (ready ? 'Appareil prêt pour les tests locaux. ' : 'Quelques conditions restent à vérifier. ') + checks.join(' · ') + '. Aucun crédit utilisé.';
+};
+
 $('startAvatar').onclick = () => {
  if (!cameraStream) {
-  $('mainStatus').textContent =
-   'Activez d’abord la caméra et le suivi.';
+  $('mainStatus').textContent = 'Active d’abord la caméra et le suivi. Ce test est entièrement local et gratuit.';
   return;
  }
-
  if ($('faceState').textContent !== 'ACTIF') {
-  $('mainStatus').textContent =
-   'Placez votre visage devant la caméra.';
+  $('mainStatus').textContent = 'Place ton visage devant la caméra pour valider le suivi.';
   return;
  }
-
  $('mainStatus').textContent = photoAvatarImage
-  ? 'Votre image est reliée au suivi : elle suit la position et l’inclinaison de votre visage. La caméra suit aussi vos mouvements corporels. Les expressions photoréalistes et l’animation complète du corps de votre photo nécessitent encore un moteur d’avatar 3D.'
-  : 'Ajoutez d’abord votre image, puis activez la caméra. Votre image pourra alors suivre la position et l’inclinaison de votre visage.';
+  ? 'Test local réussi : ta photo est chargée et le suivi du visage est actif. Le suivi corporel fonctionne aussi selon la visibilité des articulations. Le remplacement photoréaliste de ton identité n’est pas encore intégré. Aucun service payant ni aucune session externe n’a été lancé.'
+  : 'Le suivi caméra fonctionne. Ajoute ta photo d’identité pour compléter le test local. Aucun service payant ni aucune session externe n’a été lancé.';
 };
 
 /* NETTOYAGE */
