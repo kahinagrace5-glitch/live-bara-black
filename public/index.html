@@ -1562,6 +1562,9 @@ function drawPhotoMeshTriangle(image, source, target, triangle, ctx) {
 /* DETECTION DU VISAGE DANS LA PHOTO IMPORTEE */
 async function preparePhotoFace(image) {
  photoSourceFaceBounds = null;
+ photoSourceFaceLandmarks = null;
+ photoMeshTriangles = null;
+ smoothedPhotoMesh = null;
  if (!image || !image.complete || !image.naturalWidth) return;
  try {
   if (!photoFaceLandmarker) {
@@ -1575,16 +1578,31 @@ async function preparePhotoFace(image) {
     },
     runningMode:'IMAGE',
     numFaces:1,
-    minFaceDetectionConfidence:0.45,
-    minFacePresenceConfidence:0.45
+    minFaceDetectionConfidence:0.30,
+    minFacePresenceConfidence:0.30,
+    minTrackingConfidence:0.30
    });
   }
-  const result = photoFaceLandmarker.detect(image);
-  const landmarks = result.faceLandmarks?.[0];
+  /* Normaliser l’image dans un canvas : meilleure compatibilité mobile
+     avec les photos JPEG/HEIC converties et les grandes résolutions. */
+  const maxSide=1280, scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
+  const sourceCanvas=document.createElement('canvas');
+  sourceCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  sourceCanvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const sourceCtx=sourceCanvas.getContext('2d',{willReadFrequently:true});
+  sourceCtx.drawImage(image,0,0,sourceCanvas.width,sourceCanvas.height);
+  let result=photoFaceLandmarker.detect(sourceCanvas);
+  let landmarks=result.faceLandmarks?.[0];
+  if(!landmarks?.length && (sourceCanvas.width!==image.naturalWidth || sourceCanvas.height!==image.naturalHeight)){
+   result=photoFaceLandmarker.detect(image);
+   landmarks=result.faceLandmarks?.[0];
+  }
   photoSourceFaceLandmarks = landmarks || null;
   photoMeshTriangles = landmarks ? buildPhotoMeshTriangles() : null;
-  smoothedPhotoMesh = null;
-  if (!landmarks?.length) return;
+  if (!landmarks?.length) {
+   if ($('imageStatus')) $('imageStatus').textContent='Photo chargée, mais visage non détecté. Essaie un portrait net, de face et sans visage masqué.';
+   return;
+  }
   const xs=landmarks.map(p=>p.x), ys=landmarks.map(p=>p.y);
   const minX=Math.max(0,Math.min(...xs)-0.10);
   const maxX=Math.min(1,Math.max(...xs)+0.10);
@@ -1593,7 +1611,8 @@ async function preparePhotoFace(image) {
   photoSourceFaceBounds={x:minX,y:minY,width:maxX-minX,height:maxY-minY};
   if ($('imageStatus')) $('imageStatus').textContent='Visage repéré dans ta photo. Le cadrage personnalisé est prêt.';
  } catch(error) {
-  if ($('imageStatus')) $('imageStatus').textContent='Photo importée. Le cadrage automatique du visage n’a pas pu démarrer sur cet appareil.';
+  console.error('LIVE BARA BLACK photo face detection:',error);
+  if ($('imageStatus')) $('imageStatus').textContent='Photo chargée, mais la détection automatique a échoué sur cet appareil. Tu peux essayer une autre photo.';
  }
 }
 
