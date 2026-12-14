@@ -63,11 +63,170 @@ async function currentUser(request, db) {
   return row || null;
 }
 
+
+const CHAPCAM_API = "https://chapcam.com/api/v1";
+
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
+async function chapcamRequest(env, path, options = {}) {
+  if (!env.CHAPCAM_API_KEY) {
+    return { response: null, data: null, missingKey: true };
+  }
+  const response = await fetch(CHAPCAM_API + path, {
+    ...options,
+    headers: {
+      "Authorization": `Bearer ${env.CHAPCAM_API_KEY}`,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    },
+    signal: AbortSignal.timeout(25000)
+  });
+  let data = null;
+  try { data = await response.json(); } catch {}
+  return { response, data, missingKey: false };
+}
+
+async function ensureChapcamTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS chapcam_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      provider_session_id TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL,
+      ended_at TEXT
+    )
+  `).run();
+}
+
+function chapcamError(status, data) {
+  if (status === 401) return "La clé ChapCam est invalide ou révoquée.";
+  if (status === 402) return "Crédits ChapCam insuffisants : il faut au moins 10 crédits pour démarrer.";
+  if (status === 429) return "La limite de sessions ChapCam actives est atteinte.";
+  if (status === 503) return "Le moteur Chapex est momentanément indisponible. Aucun crédit ne devrait être consommé.";
+  return data?.error?.message || data?.message || "Le service ChapCam n'a pas pu traiter la demande.";
+}
+
+async function handleChapcam(request, env, path, method) {
+  if (!sameOrigin(request)) return json({ success: false, error: "Origine non autorisée." }, 403);
+  const user = await currentUser(request, env.DB);
+  if (!user) return json({ success: false, error: "Connecte-toi pour utiliser la transformation en direct." }, 401);
+  if (!env.CHAPCAM_API_KEY) {
+    return json({ success: false, error: "La clé CHAPCAM_API_KEY n'est pas encore configurée dans les secrets Cloudflare." }, 503);
+  }
+
+  if (path === "/api/chapcam/verify" && method === "GET") {
+    const result = await chapcamRequest(env, "/auth/verify");
+    if (!result.response?.ok) {
+      return json({ success: false, error: chapcamError(result.response?.status || 500, result.data) }, result.response?.status || 502);
+    }
+    return json({
+      success: true,
+      valid: Boolean(result.data?.valid),
+      credits: result.data?.credits?.balance ?? null
+    });
+  }
+
+  if (path === "/api/chapcam/session" && method === "POST") {
+    await ensureChapcamTable(env.DB);
+    const active = await env.DB.prepare(
+      "SELECT id FROM chapcam_sessions WHERE user_id = ? AND status = 'active' LIMIT 1"
+    ).bind(user.id).first();
+    if (active) return json({ success: false, error: "Tu as déjà une session active. Termine-la avant d'en ouvrir une autre." }, 409);
+
+    const body = await readJson(request);
+    if (!body || typeof body !== "object") return json({ success: false, error: "Corps JSON invalide." }, 400);
+    const prompt = String(body.prompt || "Remplacer la personne filmée par l'identité de référence, en conservant ses mouvements et le décor.").trim();
+    if (prompt.length < 1 || prompt.length > 1500) return json({ success: false, error: "La description doit contenir entre 1 et 1500 caractères." }, 400);
+
+    let referenceImage = body.reference_image;
+    if (referenceImage !== undefined && referenceImage !== null && referenceImage !== "") {
+      if (typeof referenceImage !== "string") return json({ success: false, error: "Image de référence invalide." }, 400);
+      const clean = referenceImage.replace(/^data:image\/(png|jpeg|jpg);base64,/i, "");
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean) || Math.floor(clean.length * 3 / 4) > 2 * 1024 * 1024) {
+        return json({ success: false, error: "L'image doit être un PNG ou JPEG de 2 Mo maximum." }, 400);
+      }
+      referenceImage = referenceImage.startsWith("data:image/") ? referenceImage : clean;
+    }
+
+    const payload = { mode: "live_transform", prompt };
+    if (referenceImage) payload.reference_image = referenceImage;
+
+    let result;
+    try {
+      result = await chapcamRequest(env, "/sessions", { method: "POST", body: JSON.stringify(payload) });
+    } catch {
+      return json({ success: false, error: "Impossible de joindre ChapCam. Réessaie dans un instant." }, 502);
+    }
+    if (!result.response?.ok) {
+      return json({ success: false, error: chapcamError(result.response?.status || 500, result.data), provider_status: result.response?.status || null }, result.response?.status || 502);
+    }
+
+    const session = result.data?.session;
+    if (!session?.id || !session?.connect_url || !session?.token) {
+      return json({ success: false, error: "ChapCam a répondu sans fournir les informations de connexion attendues." }, 502);
+    }
+
+    try {
+      await env.DB.prepare(
+        "INSERT INTO chapcam_sessions (id, user_id, provider_session_id, status, created_at) VALUES (?, ?, ?, 'active', ?)"
+      ).bind(crypto.randomUUID(), user.id, session.id, new Date().toISOString()).run();
+    } catch {
+      try { await chapcamRequest(env, `/sessions/${encodeURIComponent(session.id)}/end`, { method: "POST" }); } catch {}
+      return json({ success: false, error: "La session a été ouverte mais son suivi sécurisé a échoué. Elle a été arrêtée automatiquement." }, 503);
+    }
+
+    return json({
+      success: true,
+      session: {
+        id: session.id,
+        mode: session.mode || "live_transform",
+        status: session.status || "active",
+        connect_url: session.connect_url,
+        token: session.token,
+        max_duration_seconds: session.max_duration_seconds || 0
+      }
+    }, 201);
+  }
+
+  const endMatch = path.match(/^\/api\/chapcam\/session\/([A-Za-z0-9_-]+)\/end$/);
+  if (endMatch && method === "POST") {
+    await ensureChapcamTable(env.DB);
+    const providerId = endMatch[1];
+    const owned = await env.DB.prepare(
+      "SELECT id, status FROM chapcam_sessions WHERE provider_session_id = ? AND user_id = ?"
+    ).bind(providerId, user.id).first();
+    if (!owned) return json({ success: false, error: "Session introuvable ou non autorisée." }, 404);
+    if (owned.status === "ended") return json({ success: true, already_ended: true });
+
+    let result;
+    try {
+      result = await chapcamRequest(env, `/sessions/${encodeURIComponent(providerId)}/end`, { method: "POST" });
+    } catch {
+      return json({ success: false, error: "Impossible de contacter ChapCam pour arrêter la session. Réessaie." }, 502);
+    }
+    if (!result.response?.ok) {
+      return json({ success: false, error: chapcamError(result.response?.status || 500, result.data) }, result.response?.status || 502);
+    }
+    await env.DB.prepare(
+      "UPDATE chapcam_sessions SET status = 'ended', ended_at = ? WHERE provider_session_id = ? AND user_id = ?"
+    ).bind(new Date().toISOString(), providerId, user.id).run();
+    return json({ success: true, usage: result.data?.usage || result.data?.session || null });
+  }
+
+  return json({ success: false, error: "Route ChapCam introuvable." }, 404);
+}
+
 async function handleApi(request, env) {
   if (!env.DB) return json({ success: false, error: "D1 binding DB is missing." }, 503);
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();
+
+  if (path.startsWith("/api/chapcam/")) return handleChapcam(request, env, path, method);
 
   if (path === "/api/health" && method === "GET") {
     try {
