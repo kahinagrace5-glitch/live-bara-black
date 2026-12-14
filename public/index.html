@@ -309,7 +309,9 @@ footer{color:#8195a7;border-top-color:#203548}
 html,body{width:100%;min-height:100%;margin:0;background:#08080d}
 body{overflow-x:hidden}
 main{width:100%;max-width:none;margin:0;padding:0 18px 18px}
-header{height:58px;margin:0;padding:0 4px;border:0}
+header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between}
+#installApp{min-height:36px;padding:8px 12px;font-size:11px;border:1px solid #29445a;background:#0c1925;color:#bcecff}
+#installApp[hidden]{display:none!important}
 .app-layout{display:block;width:100%;min-height:calc(100svh - 58px)}
 .sidebar,.dashboard-welcome,.workspace-section,.module-roadmap,
 .studio-heading,.studio-nav,.studio-simple-tip,.identity-flow,
@@ -362,6 +364,7 @@ header{height:58px;margin:0;padding:0 4px;border:0}
   <h1>LIVE BARA BLACK</h1>
   <small>REALTIME VIRTUAL IDENTITY</small>
  </div>
+ <button id="installApp" class="secondary" type="button" hidden aria-label="Installer LIVE BARA BLACK">Installer</button>
 </header>
 <div class="app-layout">
  <aside class="sidebar" aria-label="Navigation principale">
@@ -2029,7 +2032,7 @@ $('liveVoiceStart').onclick = async () => {
    video: false
   });
   liveVoiceContext = new AudioContext();
-  await liveVoiceContext.audioWorklet.addModule('/audio/pcm-capture.js');
+  await liveVoiceContext.audioWorklet.addModule(new URL('./audio/pcm-capture.js', document.baseURI));
   liveVoiceSource = liveVoiceContext.createMediaStreamSource(liveVoiceStream);
   liveVoiceWorklet = new AudioWorkletNode(liveVoiceContext, 'lbb-pcm-capture', {
    numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1
