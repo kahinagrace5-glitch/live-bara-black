@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BARA BLACK">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <title>LIVE BARA BLACK</title>
 
@@ -651,7 +651,7 @@ const isStandalone = window.matchMedia('(display-mode: standalone)').matches || 
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load', () => {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {});
  });
 }
 if (isAppleMobile && !isStandalone) {
