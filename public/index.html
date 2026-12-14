@@ -668,6 +668,14 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 
 <section class="card" id="avatarSection">
  <h3>Mon avatar</h3>
+ <div class="avatar-preview-panel" style="margin:12px 0 16px;padding:12px;border:1px solid rgba(190,119,255,.42);border-radius:16px;background:linear-gradient(145deg,rgba(111,53,177,.16),rgba(12,10,18,.96))">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><strong>APERÇU VISUEL EN DIRECT</strong><span id="avatarPreviewStatus" class="roadmap-state">EN ATTENTE</span></div>
+  <div id="avatarPreviewStage" class="camera-stage" style="min-height:220px;overflow:hidden;border-radius:12px;background:#09070d;display:grid;place-items:center">
+   <p id="avatarPreviewPlaceholder" class="muted" style="text-align:center;padding:48px 12px">Importe ta photo, puis active la caméra pour afficher ici le suivi en direct.</p>
+   <canvas id="avatarPreviewCanvas" hidden style="display:block;width:100%;height:auto;max-height:65vh;object-fit:contain"></canvas>
+  </div>
+  <p class="muted" style="margin:9px 2px 0">Cet écran affiche le rendu réel du suivi disponible sur cet appareil. Il ne simule pas le remplacement photoréaliste qui reste en développement.</p>
+ </div>
  <div class="avatar-live-readout" style="padding:12px 14px;border:1px solid rgba(190,119,255,.35);border-radius:14px;background:rgba(111,53,177,.10);margin:10px 0 14px">
   <strong id="avatarLiveExpression">En attente de ta caméra</strong>
   <p class="muted" id="avatarLiveDetail" style="margin:5px 0 0">Ajoute ton image et active le suivi pour voir les réactions détectées.</p>
@@ -1806,6 +1814,10 @@ function stopCamera() {
 
  $('cameraStage').innerHTML =
   '<p class="muted" style="text-align:center;padding:85px 10px">Activez la caméra pour détecter votre visage et vos mouvements.</p>';
+ const avatarPreview=$("avatarPreviewCanvas");
+ if(avatarPreview){const previewCtx=avatarPreview.getContext("2d");previewCtx.clearRect(0,0,avatarPreview.width,avatarPreview.height);avatarPreview.hidden=true;}
+ if($("avatarPreviewPlaceholder"))$("avatarPreviewPlaceholder").hidden=false;
+ if($("avatarPreviewStatus"))$("avatarPreviewStatus").textContent="EN ATTENTE";
 
  $('bodyPoints').textContent = '0/33';
  $('bodyState').textContent = 'OFF';
@@ -1962,6 +1974,17 @@ async function startCamera() {
      drawRiggedAvatar(canvas,ctx);
      drawHands(handResult, canvas, ctx);
      drawFace(faceResult, canvas, ctx);
+
+     const avatarPreview=$("avatarPreviewCanvas");
+     if(avatarPreview){
+      if(avatarPreview.width!==canvas.width||avatarPreview.height!==canvas.height){avatarPreview.width=canvas.width;avatarPreview.height=canvas.height;}
+      const previewCtx=avatarPreview.getContext("2d");
+      previewCtx.clearRect(0,0,avatarPreview.width,avatarPreview.height);
+      previewCtx.drawImage(canvas,0,0,avatarPreview.width,avatarPreview.height);
+      avatarPreview.hidden=false;
+      $("avatarPreviewPlaceholder").hidden=true;
+      $("avatarPreviewStatus").textContent="SUIVI ACTIF";
+     }
 
      frameCount++;
 
