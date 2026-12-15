@@ -1,38 +1,103 @@
-/* LIVE BARA BLACK — pont de caméra virtuelle locale.
-   Ne capture jamais la webcam. Seul un canvas de rendu final explicitement fourni peut être envoyé. */
+/* LIVE BARA BLACK — pont local vers la caméra virtuelle Windows.
+   Ne capture jamais la webcam. Seul le canvas final fourni explicitement par le futur moteur est accepté. */
 (() => {
   let socket = null;
+  let connectionTimer = null;
   const WIDTH = 640, HEIGHT = 480;
+
+  const clearConnectionTimer = () => {
+    if (connectionTimer !== null) clearTimeout(connectionTimer);
+    connectionTimer = null;
+  };
+
   window.BaraVirtualCameraBridge = {
-    get connected() { return !!socket && socket.readyState === WebSocket.OPEN; },
+    get connected() {
+      return !!socket && socket.readyState === WebSocket.OPEN;
+    },
+
     connect(code) {
+      const pairingCode = String(code || "").trim();
+      if (!/^\d{6}$/.test(pairingCode)) {
+        return Promise.reject(new Error("Saisis le code à 6 chiffres affiché par le compagnon Windows."));
+      }
+
+      this.disconnect();
+
       return new Promise((resolve, reject) => {
-        if (!/^\d{6}$/.test(String(code || ""))) return reject(new Error("Saisis le code à 6 chiffres affiché par le compagnon Windows."));
-        if (socket) { try { socket.close(); } catch {} }
-        socket = new WebSocket("ws://127.0.0.1:8765/");
-        socket.binaryType = "arraybuffer";
-        const timeout = setTimeout(() => { try { socket.close(); } catch {} reject(new Error("Le compagnon Windows ne répond pas sur le PC.")); }, 7000);
-        socket.onopen = () => socket.send(String(code));
-        socket.onmessage = event => {
-          if (event.data === "PAIRED") { clearTimeout(timeout); resolve(true); }
-          else { clearTimeout(timeout); reject(new Error("Réponse inattendue du compagnon.")); }
+        let settled = false;
+        const current = new WebSocket("ws://127.0.0.1:8765/");
+        socket = current;
+        current.binaryType = "arraybuffer";
+
+        const fail = message => {
+          if (settled) return;
+          settled = true;
+          clearConnectionTimer();
+          if (socket === current) socket = null;
+          try { current.close(); } catch {}
+          reject(new Error(message));
         };
-        socket.onerror = () => { clearTimeout(timeout); reject(new Error("Connexion impossible. Vérifie que le compagnon Windows est lancé sur ce même PC.")); };
-        socket.onclose = () => { clearTimeout(timeout); };
+
+        connectionTimer = setTimeout(() => {
+          fail("Le compagnon Windows ne répond pas. Vérifie qu’il est lancé sur le même PC.");
+        }, 7000);
+
+        current.onopen = () => {
+          if (socket === current && current.readyState === WebSocket.OPEN) {
+            current.send(pairingCode);
+          }
+        };
+
+        current.onmessage = event => {
+          if (settled) return;
+          if (event.data === "PAIRED") {
+            settled = true;
+            clearConnectionTimer();
+            resolve(true);
+          } else {
+            fail("Réponse inattendue du compagnon Windows.");
+          }
+        };
+
+        current.onerror = () => fail("Connexion impossible. Vérifie le compagnon Windows et l’autorisation d’accès local.");
+        current.onclose = () => {
+          clearConnectionTimer();
+          if (!settled) fail("Le compagnon Windows a fermé la connexion ou a refusé le code.");
+          if (socket === current) socket = null;
+        };
       });
     },
+
     sendFrame(finalCanvas) {
-      if (!this.connected) throw new Error("Caméra virtuelle non connectée.");
-      if (!(finalCanvas instanceof HTMLCanvasElement) || finalCanvas.width !== WIDTH || finalCanvas.height !== HEIGHT)
+      if (!this.connected) throw new Error("Compagnon Windows non connecté.");
+      if (!(finalCanvas instanceof HTMLCanvasElement) ||
+          finalCanvas.width !== WIDTH || finalCanvas.height !== HEIGHT) {
         throw new Error("Le rendu final doit être un canvas 640 × 480.");
-      const ctx = finalCanvas.getContext("2d", {willReadFrequently:true});
+      }
+
+      const ctx = finalCanvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Impossible de lire le rendu final.");
       const pixels = ctx.getImageData(0, 0, WIDTH, HEIGHT);
+      if (socket.bufferedAmount > WIDTH * HEIGHT * 8) {
+        throw new Error("Le flux est momentanément trop chargé. Attends avant de renvoyer une image.");
+      }
       socket.send(pixels.data.buffer.slice(0));
     },
+
     disconnect() {
-      if (socket) { try { socket.close(1000, "Studio arrêté"); } catch {} }
+      clearConnectionTimer();
+      const oldSocket = socket;
       socket = null;
+      if (oldSocket) {
+        try {
+          if (oldSocket.readyState === WebSocket.OPEN ||
+              oldSocket.readyState === WebSocket.CONNECTING) {
+            oldSocket.close(1000, "Studio arrêté");
+          }
+        } catch {}
+      }
     }
   };
+
   window.addEventListener("beforeunload", () => window.BaraVirtualCameraBridge.disconnect());
 })();
