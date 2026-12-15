@@ -41,9 +41,6 @@ try {
     conda run -n $EnvName pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) { throw "Installation des dépendances impossible." }
 
-    conda run -n $EnvName pip install -U "huggingface_hub[cli]"
-    if ($LASTEXITCODE -ne 0) { throw "Installation de l'outil de téléchargement des poids impossible." }
-
     Write-Host ""
     Write-Host "Dépendances installées." -ForegroundColor Green
     Write-Host "Les poids IA ne sont PAS téléchargés automatiquement."
