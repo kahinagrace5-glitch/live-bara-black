@@ -433,6 +433,61 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
  .auth-gate,.auth-grid,.auth-orbit,.auth-core,.auth-core:before,.auth-chip,.auth-scan{animation:none!important;transition:none!important}
 }
 
+
+/* PUBLIC FEATURE SHOWCASE — ILLUSTRATIONS ORIGINALES */
+.auth-showcase{max-width:1120px;margin:0 auto 76px;padding:8px 4px 0}
+.showcase-heading{text-align:center;margin:0 auto 25px;max-width:600px}
+.showcase-heading h2{font-size:clamp(25px,5vw,38px);margin:8px 0;color:#f5edff;letter-spacing:-1px}
+.showcase-heading h2 span{color:#bb91f4}
+.showcase-heading p{font-size:13px;color:#a99fb6}
+.showcase-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.showcase-card{overflow:hidden;border:1px solid #352746;border-radius:18px;background:linear-gradient(155deg,#171321,#0e0c14);box-shadow:0 14px 38px #0003;transition:transform .25s,border-color .25s,box-shadow .25s}
+.showcase-card:hover{transform:translateY(-5px);border-color:#8c65b7;box-shadow:0 18px 42px #0006,0 0 25px #9d70d51a}
+.showcase-art{height:168px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#493263 0%,#21172e 48%,#100d18 100%)}
+.showcase-art:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:23px 23px;mask-image:linear-gradient(transparent,#000,transparent)}
+.art-label{position:absolute;bottom:10px;left:12px;color:#c6b2dd;font-size:8px;letter-spacing:1.8px}
+.photo-frame,.avatar-frame{position:absolute;width:68px;height:91px;border:1px solid #b38cdb;border-radius:10px;background:linear-gradient(145deg,#56416a,#1b1724);box-shadow:0 8px 20px #0006;overflow:hidden}
+.photo-frame{left:19%;transform:rotate(-8deg);opacity:.85}.avatar-frame{right:18%;transform:rotate(7deg);border-color:#8fd9ef;background:linear-gradient(145deg,#23566b,#171b2d);box-shadow:0 0 22px #66d9ff35}
+.portrait-head,.avatar-head{position:absolute;top:14px;left:24px;width:22px;height:25px;border-radius:48% 48% 45% 45%;background:linear-gradient(135deg,#d6a88d,#7c5360)}
+.portrait-body,.avatar-body{position:absolute;bottom:-9px;left:9px;width:50px;height:48px;border-radius:45% 45% 12px 12px;background:linear-gradient(135deg,#9a7aa9,#30213d)}
+.avatar-head{background:linear-gradient(135deg,#a9eaff,#6480ad);box-shadow:0 0 12px #8ceaff80}.avatar-body{background:linear-gradient(135deg,#76cde5,#3b3970)}
+.photo-spark{position:absolute;right:7px;top:7px;color:#f0d6ff}.art-arrow{position:absolute;left:calc(50% - 9px);font-size:24px;color:#d4b2ff;text-shadow:0 0 14px #c49aff}
+.avatar-frame i{position:absolute;inset:5px;border:1px solid #a2edff80;border-radius:7px}
+.art-motion{background:radial-gradient(ellipse at 50% 45%,#1e5265,#111526 68%,#100d18)}
+.motion-person{position:relative;width:80px;height:135px;z-index:1}
+.motion-head{position:absolute;top:3px;left:29px;width:24px;height:27px;border:2px solid #9ceaff;border-radius:50%;box-shadow:0 0 13px #60dfff80}
+.motion-torso{position:absolute;top:34px;left:24px;width:34px;height:48px;border:2px solid #9ceaff;border-radius:13px 13px 8px 8px;background:#52c9ed20}
+.motion-arm,.motion-leg{position:absolute;display:block;width:3px;border-radius:5px;background:#9ceaff;transform-origin:top;box-shadow:0 0 9px #70dfff}
+.motion-arm{top:39px;height:44px}.motion-arm.left{left:25px;transform:rotate(35deg)}.motion-arm.right{left:56px;transform:rotate(-38deg)}
+.motion-leg{top:78px;height:49px}.motion-leg.left{left:32px;transform:rotate(8deg)}.motion-leg.right{left:49px;transform:rotate(-8deg)}
+.track-dot{position:absolute;width:7px;height:7px;border-radius:50%;background:#9df3ff;box-shadow:0 0 13px #65e5ff;animation:trackBlink 2s infinite}
+.dot-a{top:20%;left:28%}.dot-b{top:44%;right:25%;animation-delay:.4s}.dot-c{bottom:22%;left:35%;animation-delay:.8s}.dot-d{top:33%;left:54%;animation-delay:1.2s}
+.art-voice{background:radial-gradient(ellipse at 50% 45%,#4b2b6a,#191126 68%,#100d18)}
+.voice-orb{width:65px;height:65px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:#f1dfff;border:1px solid #c39af3;background:radial-gradient(circle at 35% 25%,#986ac0,#291b3d 70%);box-shadow:0 0 35px #bd8af655;animation:voicePulse 3s ease-in-out infinite}
+.sound-bars{position:absolute;left:15%;right:15%;bottom:48px;height:30px;display:flex;align-items:center;justify-content:center;gap:4px}
+.sound-bars i{width:3px;border-radius:5px;background:#d6aaff;height:9px;animation:soundWave .9s ease-in-out infinite alternate}
+.sound-bars i:nth-child(3n){height:22px;animation-delay:-.3s}.sound-bars i:nth-child(2n){height:15px;animation-delay:-.6s}
+.voice-tag{position:absolute;right:10px;top:10px;padding:5px 8px;border:1px solid #79549b;border-radius:7px;color:#e3c9ff;font-size:8px;letter-spacing:1px}
+.art-live{background:radial-gradient(ellipse at 50% 45%,#19465a,#111526 70%,#100d18)}
+.live-screen{width:142px;height:105px;border:1px solid #79cde5;border-radius:9px;background:#0b111d;box-shadow:0 0 25px #5bd5ff30;overflow:hidden}
+.live-screen-head{height:18px;padding:0 7px;display:flex;align-items:center;gap:4px;background:#1a2738}
+.live-screen-head i{width:4px;height:4px;border-radius:50%;background:#7ecbe8}.live-screen-head b{margin-left:auto;color:#a6cce0;font-size:6px;letter-spacing:1px}
+.live-avatar{height:87px;display:grid;place-items:center;background:radial-gradient(ellipse at center,#31546a,#101522)}
+.live-avatar div{width:39px;height:55px;border:1px solid #91e5fa;border-radius:45% 45% 20% 20%;background:linear-gradient(#80c8dc 0 42%,#333c69 43%);box-shadow:0 0 18px #7be5ff55}
+.live-pill{position:absolute;right:9px;top:10px;padding:5px 8px;border-radius:7px;background:#101a24;border:1px solid #4a8196;color:#a9efff;font-size:7px;letter-spacing:1px}
+.live-pill i{display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:#78edb7}
+.showcase-copy{padding:15px 15px 17px}
+.showcase-number{font-size:8px;letter-spacing:1.6px;color:#a88ac8}
+.showcase-copy h3{font-size:15px;line-height:1.3;margin:8px 0;color:#f0e7fa}
+.showcase-copy p{font-size:11px;line-height:1.55;color:#a9a1b3;margin:0}
+.showcase-footnote{max-width:850px;margin:17px auto 0;text-align:center;color:#82788f;font-size:10px;line-height:1.6}
+@keyframes trackBlink{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.35)}}
+@keyframes voicePulse{0%,100%{transform:scale(1);box-shadow:0 0 24px #bd8af633}50%{transform:scale(1.06);box-shadow:0 0 40px #bd8af677}}
+@keyframes soundWave{to{transform:scaleY(.35);opacity:.55}}
+@media(max-width:850px){.showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.auth-showcase{padding:0 2px;margin-bottom:45px}.showcase-grid{gap:9px}.showcase-art{height:130px}.showcase-copy{padding:12px}.showcase-copy h3{font-size:13px}.showcase-copy p{font-size:10px}.showcase-number{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.showcase-card,.track-dot,.voice-orb,.sound-bars i{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 
@@ -473,6 +528,47 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
  </form>
  <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
  <p class="auth-security">Confidentialité : le mot de passe est vérifié par le serveur et la session est conservée dans un cookie sécurisé HttpOnly. N’utilise pas un mot de passe déjà employé sur un autre site.</p>
+</section>
+
+<section class="auth-showcase" aria-labelledby="showcaseTitle">
+ <div class="showcase-heading">
+  <span class="section-kicker">DÉCOUVREZ LE STUDIO</span>
+  <h2 id="showcaseTitle">Ton identité. <span>Sans limites.</span></h2>
+  <p>Découvre les outils réunis dans LIVE BARA BLACK.</p>
+ </div>
+ <div class="showcase-grid">
+  <article class="showcase-card">
+   <div class="showcase-art art-photo" role="img" aria-label="Illustration d'une photo importée transformée en avatar virtuel">
+    <div class="photo-frame"><div class="portrait-head"></div><div class="portrait-body"></div><span class="photo-spark">✦</span></div>
+    <div class="art-arrow">→</div><div class="avatar-frame"><div class="avatar-head"></div><div class="avatar-body"></div><i></i></div>
+    <span class="art-label">PHOTO → AVATAR</span>
+   </div>
+   <div class="showcase-copy"><span class="showcase-number">01 / IDENTITÉ</span><h3>Ta photo devient ton avatar</h3><p>Importe une image personnelle pour servir de référence à ton identité virtuelle.</p></div>
+  </article>
+  <article class="showcase-card">
+   <div class="showcase-art art-motion" role="img" aria-label="Illustration du suivi des mouvements du visage, des mains et du corps">
+    <div class="motion-person"><div class="motion-head"></div><div class="motion-torso"></div><i class="motion-arm left"></i><i class="motion-arm right"></i><i class="motion-leg left"></i><i class="motion-leg right"></i></div>
+    <span class="track-dot dot-a"></span><span class="track-dot dot-b"></span><span class="track-dot dot-c"></span><span class="track-dot dot-d"></span>
+    <span class="art-label">FACE · HANDS · BODY</span>
+   </div>
+   <div class="showcase-copy"><span class="showcase-number">02 / MOUVEMENT</span><h3>Anime tes expressions</h3><p>La caméra peut suivre le visage, les mains et la posture pour piloter les animations prises en charge.</p></div>
+  </article>
+  <article class="showcase-card">
+   <div class="showcase-art art-voice" role="img" aria-label="Illustration d'une voix IA et d'ondes sonores">
+    <div class="voice-orb">♫</div><div class="sound-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="voice-tag">AI VOICE</span><span class="art-label">VOICE LAB</span>
+   </div>
+   <div class="showcase-copy"><span class="showcase-number">03 / VOIX IA</span><h3>Explore les voix IA</h3><p>Découvre les options de voix et les outils vocaux disponibles dans ton studio.</p></div>
+  </article>
+  <article class="showcase-card">
+   <div class="showcase-art art-live" role="img" aria-label="Illustration d'une identité virtuelle prête pour une diffusion en direct">
+    <div class="live-screen"><div class="live-screen-head"><i></i><i></i><i></i><b>LIVE PREVIEW</b></div><div class="live-avatar"><div></div></div></div>
+    <span class="live-pill"><i></i> VIRTUAL CAM</span><span class="art-label">YOUR DIGITAL PRESENCE</span>
+   </div>
+   <div class="showcase-copy"><span class="showcase-number">04 / DIFFUSION</span><h3>Prépare ta présence virtuelle</h3><p>Prévisualise ton rendu et prépare son utilisation dans les applications compatibles.</p></div>
+  </article>
+ </div>
+ <p class="showcase-footnote">Certaines fonctions sont encore en développement. Les aperçus illustrent les objectifs du produit et ne garantissent pas que chaque fonction soit déjà opérationnelle.</p>
 </section>
 
 <div class="app-layout" id="privateApp" hidden>
