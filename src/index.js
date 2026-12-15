@@ -248,6 +248,81 @@ async function handleChapcam(request, env, path, method) {
   return json({ success: false, error: "Route ChapCam introuvable." }, 404);
 }
 
+
+function googleStateCookie(value, maxAge = 600) {
+  return `lbb_google_state=${value}; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+async function handleGoogleAuth(request, env, url) {
+  const redirectUri = url.origin + "/api/auth/google/callback";
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return json({ success: false, error: "La connexion Google n’est pas encore configurée. Les identifiants OAuth doivent être ajoutés aux secrets Cloudflare." }, 503);
+  }
+  if (url.pathname === "/api/auth/google/start" && request.method === "GET") {
+    const state = randomHex(32);
+    const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    target.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+    target.searchParams.set("redirect_uri", redirectUri);
+    target.searchParams.set("response_type", "code");
+    target.searchParams.set("scope", "openid email profile");
+    target.searchParams.set("state", state);
+    target.searchParams.set("prompt", "select_account");
+    return Response.redirect(target.toString(), 302, { "set-cookie": googleStateCookie(state) });
+  }
+  if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const savedState = cookieValue(request, "lbb_google_state");
+    const clearState = googleStateCookie("", 0);
+    if (!state || !savedState || state !== savedState) {
+      return new Response(null, { status: 302, headers: { location: "/?auth=google_error", "set-cookie": clearState } });
+    }
+    const code = url.searchParams.get("code");
+    if (!code) return new Response(null, { status: 302, headers: { location: "/?auth=google_error", "set-cookie": clearState } });
+    try {
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code"
+        })
+      });
+      if (!tokenResponse.ok) throw new Error("Échange OAuth refusé");
+      const tokens = await tokenResponse.json();
+      if (!tokens.id_token) throw new Error("Jeton Google absent");
+      const verifyResponse = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(tokens.id_token));
+      if (!verifyResponse.ok) throw new Error("Jeton Google invalide");
+      const identity = await verifyResponse.json();
+      if (identity.aud !== env.GOOGLE_CLIENT_ID || !["accounts.google.com", "https://accounts.google.com"].includes(identity.iss) || identity.email_verified !== "true" || !identity.email) {
+        throw new Error("Identité Google non vérifiée");
+      }
+      const email = String(identity.email).trim().toLowerCase();
+      let user = await env.DB.prepare("SELECT id, email FROM users WHERE email = ?").bind(email).first();
+      if (!user) {
+        const id = crypto.randomUUID();
+        const salt = randomHex(16);
+        const randomPasswordHash = await hashPassword(randomHex(48), salt);
+        await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
+          .bind(id, email, randomPasswordHash, salt, new Date().toISOString()).run();
+        user = { id, email };
+      }
+      const session = await createSession(env.DB, user.id);
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: "/",
+          "set-cookie": [cookieHeader(session, SESSION_DAYS * 86400), clearState]
+        }
+      });
+    } catch (error) {
+      return new Response(null, { status: 302, headers: { location: "/?auth=google_error", "set-cookie": clearState } });
+    }
+  }
+  return json({ success: false, error: "Route Google introuvable." }, 404);
+}
+
 async function handleApi(request, env) {
   if (!env.DB) return json({ success: false, error: "D1 binding DB is missing." }, 503);
   const url = new URL(request.url);
@@ -260,6 +335,8 @@ async function handleApi(request, env) {
   }
 
   if (path.startsWith("/api/chapcam/")) return json({ success: false, disabled: true, error: "Le moteur externe est désactivé pendant la construction et les tests gratuits. Aucune session payante ne sera lancée." }, 410);
+
+  if (path.startsWith("/api/auth/google/")) return handleGoogleAuth(request, env, url);
 
   if (path === "/api/health" && method === "GET") {
     try {
