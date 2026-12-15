@@ -15,7 +15,7 @@ Le Worker `src/index.js` contient une première base de comptes :
 - cookie de session `HttpOnly; Secure; SameSite=Lax`, avec une durée actuelle de 7 jours ;
 - routes `/api/auth/register`, `/api/auth/login`, `/api/auth/me` et `/api/auth/logout`.
 
-Cette base reste une fondation technique, pas un système prêt pour une ouverture publique à grande échelle. La limitation des tentatives est une première mesure et ne remplace pas une protection anti-bot ou une limitation globale par adresse IP. La suppression de compte existe côté API mais n'est pas encore reliée à un écran de paramètres. Aucune vérification d'adresse e-mail, récupération de compte ni audit de sécurité complet n'est encore disponible.
+Le frontend public actuel ne présente pas encore d'écran d'inscription/connexion ni de gestion de compte : les routes Worker existent, mais les visiteurs ne peuvent pas encore utiliser un parcours de compte depuis l'interface. Cette base reste une fondation technique, pas un système prêt pour une ouverture publique à grande échelle. La limitation des tentatives est une première mesure et ne remplace pas une protection anti-bot ou une limitation globale par adresse IP. La suppression de compte existe côté API mais n'est pas encore reliée à un écran de paramètres. Aucune vérification d'adresse e-mail, récupération de compte ni audit de sécurité complet n'est encore disponible.
 
 ## Règles produit non négociables
 
@@ -44,7 +44,9 @@ Cette base reste une fondation technique, pas un système prêt pour une ouvertu
 - auditer et tester les routes d'inscription, connexion, déconnexion et suppression ;
 - renforcer la limitation des tentatives et ajouter une protection anti-automatisation ;
 - intégrer une vérification d'e-mail et une récupération de compte via un fournisseur de messagerie choisi et configuré ;
+- créer le parcours public d'inscription/connexion et un écran de compte ;
 - relier la suppression de compte à un écran de paramètres avec confirmation explicite ;
+- unifier l'origine de l'application et de l'API avant d'activer les cookies de session dans le navigateur (Pages GitHub et Worker sont actuellement deux origines distinctes) ;
 - définir export des données et politique de confidentialité ;
 - tester l'isolation de deux comptes distincts.
 
@@ -64,7 +66,7 @@ Cette base reste une fondation technique, pas un système prêt pour une ouvertu
 ## État actuel à ne pas masquer
 
 À la date de cette note :
-- comptes et sessions : première implémentation présente ; limitation basique des tentatives et suppression de compte côté API ajoutées, mais non testées en production ; vérification e-mail, récupération de compte et interface de suppression encore absentes ;
+- comptes et sessions : routes Worker présentes ; limitation basique des tentatives et suppression de compte côté API ajoutées, mais non testées ; aucune interface publique de connexion/inscription encore reliée ; vérification e-mail, récupération de compte et interface de suppression encore absentes ;
 - suivi des repères caméra : présent dans le frontend ;
 - animation de l'identité importée : moteur non intégré ; la photo reste statique ;
 - transformation vocale en direct : non intégrée ;
