@@ -309,13 +309,10 @@ async function handleGoogleAuth(request, env, url) {
         user = { id, email };
       }
       const session = await createSession(env.DB, user.id);
-      return new Response(null, {
-        status: 302,
-        headers: {
-          location: "/",
-          "set-cookie": [cookieHeader(session, SESSION_DAYS * 86400), clearState]
-        }
-      });
+      const responseHeaders = new Headers({ location: "/" });
+      responseHeaders.append("set-cookie", cookieHeader(session, SESSION_DAYS * 86400));
+      responseHeaders.append("set-cookie", clearState);
+      return new Response(null, { status: 302, headers: responseHeaders });
     } catch (error) {
       return new Response(null, { status: 302, headers: { location: "/?auth=google_error", "set-cookie": clearState } });
     }
