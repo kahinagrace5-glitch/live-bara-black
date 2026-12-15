@@ -29,8 +29,8 @@ if (-not (Test-Path $Engine)) {
 
 Push-Location $Engine
 try {
-    conda env list | Out-String | Select-String $EnvName | Out-Null
-    if ($LASTEXITCODE -ne 0) {
+    $existingEnv = conda env list | Select-String -SimpleMatch $EnvName
+    if (-not $existingEnv) {
         conda create -y -n $EnvName python=3.9
         if ($LASTEXITCODE -ne 0) { throw "Création de l'environnement Conda impossible." }
     }
@@ -40,6 +40,9 @@ try {
 
     conda run -n $EnvName pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) { throw "Installation des dépendances impossible." }
+
+    conda run -n $EnvName pip install -U "huggingface_hub[cli]"
+    if ($LASTEXITCODE -ne 0) { throw "Installation de l'outil de téléchargement des poids impossible." }
 
     Write-Host ""
     Write-Host "Dépendances installées." -ForegroundColor Green
