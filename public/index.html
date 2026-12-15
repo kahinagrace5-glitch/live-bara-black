@@ -374,6 +374,65 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 .account-delete button{margin-top:10px;background:linear-gradient(110deg,#a82e63,#d94f78)}
 @media(max-width:520px){.auth-gate{padding:20px;margin:24px 0}.account-bar{align-items:stretch}.account-actions button{flex:1}}
 
+
+/* AUTH EXPERIENCE — ANIMATION FLUIDE */
+.auth-gate{
+ position:relative;isolation:isolate;overflow:hidden;
+ max-width:980px;min-height:550px;margin:42px auto 70px;
+ padding:38px 49% 34px 38px;
+ border:1px solid rgba(174,126,238,.36);
+ border-radius:25px;
+ background:linear-gradient(120deg,rgba(17,15,26,.98),rgba(13,10,20,.98));
+ box-shadow:0 25px 90px rgba(0,0,0,.55),0 0 55px rgba(155,95,230,.10);
+ animation:authEnter .8s cubic-bezier(.2,.8,.2,1) both;
+}
+.auth-gate>*:not(.auth-visual){position:relative;z-index:2}
+.auth-gate .section-kicker{display:inline-block;margin-top:5px}
+.auth-gate h2{line-height:1.13;letter-spacing:-.8px}
+.auth-gate>p:not(.auth-message):not(.auth-security){font-size:13px;color:#aaa4b6}
+.auth-gate input{background:rgba(8,7,14,.88);border-color:#40334f;transition:border-color .2s,box-shadow .2s}
+.auth-gate input:focus{border-color:#bd8aff;box-shadow:0 0 22px #a879ff20;outline:0}
+.auth-actions button{min-height:47px;transition:transform .2s,filter .2s,box-shadow .2s}
+.auth-actions button:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 8px 25px #a879ff30}
+.auth-visual{
+ position:absolute;z-index:1;right:0;top:0;bottom:0;width:43%;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;
+ border-left:1px solid rgba(174,126,238,.2);
+ background:radial-gradient(ellipse at 50% 40%,rgba(126,74,184,.26),transparent 58%),linear-gradient(155deg,#171124,#0c0b13 78%);
+}
+.auth-grid{position:absolute;inset:-30%;opacity:.23;background-image:linear-gradient(rgba(185,145,239,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(185,145,239,.12) 1px,transparent 1px);background-size:34px 34px;transform:perspective(300px) rotateX(58deg) scale(1.5);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent);animation:authGrid 18s linear infinite}
+.auth-orbit{position:absolute;width:255px;height:255px;border:1px solid rgba(193,150,255,.25);border-radius:50%;box-shadow:0 0 32px rgba(166,108,255,.08),inset 0 0 25px rgba(166,108,255,.05)}
+.auth-orbit-a{transform:rotateX(67deg) rotateZ(-25deg);animation:authOrbit 12s linear infinite}
+.auth-orbit-b{width:205px;height:285px;transform:rotate(45deg);border-color:rgba(115,191,255,.2);animation:authOrbitReverse 16s linear infinite}
+.auth-core{position:relative;z-index:2;width:138px;height:138px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #a77bd2;border-radius:35px;background:linear-gradient(145deg,#3b2853,#171020 75%);box-shadow:0 0 55px rgba(166,108,255,.28),inset 0 0 28px rgba(205,168,255,.13);transform:rotate(-8deg);animation:authFloat 4s ease-in-out infinite}
+.auth-core:before{content:"";position:absolute;inset:-8px;border:1px solid rgba(196,157,255,.24);border-radius:40px;animation:authPulse 3s ease-in-out infinite}
+.auth-core span{font-size:57px;font-weight:950;letter-spacing:-7px;color:#eee0ff;text-shadow:0 0 25px #c99aff80}
+.auth-core small{font-size:8px;letter-spacing:2.2px;color:#c9a9ef}
+.auth-chip{position:absolute;z-index:3;padding:9px 11px;border:1px solid #514064;border-radius:10px;background:rgba(17,13,25,.9);color:#d9c5f2;font-size:9px;letter-spacing:1.1px;box-shadow:0 8px 25px #0005;backdrop-filter:blur(8px);animation:authFloat 5s ease-in-out infinite}
+.auth-chip-live{top:22%;left:7%}.auth-chip-live i{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#8ef0c1;box-shadow:0 0 10px #8ef0c1}
+.auth-chip-motion{right:6%;bottom:30%;animation-delay:-2s}
+.auth-visual-caption{position:absolute;left:10%;bottom:8%;z-index:2;font-size:11px;line-height:1.7;letter-spacing:1px;color:#b9a6d2}
+.auth-visual-caption b{font-weight:500;color:#a99bb9}.auth-visual-caption strong{font-size:14px;color:#f0e5ff;letter-spacing:1.3px}.auth-visual-caption small{display:block;margin-top:7px;color:#857a96;font-size:8px;letter-spacing:2px}
+.auth-scan{position:absolute;left:0;right:0;top:-10%;height:1px;background:linear-gradient(90deg,transparent,#b98aff,transparent);box-shadow:0 0 18px #b98aff;opacity:.55;animation:authScan 7s ease-in-out infinite}
+@keyframes authEnter{from{opacity:0;transform:translateY(18px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes authFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes authPulse{0%,100%{transform:scale(1);opacity:.35}50%{transform:scale(1.08);opacity:.8}}
+@keyframes authOrbit{to{transform:rotateX(67deg) rotateZ(335deg)}}
+@keyframes authOrbitReverse{to{transform:rotate(405deg)}}
+@keyframes authGrid{to{background-position:0 68px,68px 0}}
+@keyframes authScan{0%{top:0;opacity:0}15%{opacity:.55}85%{opacity:.35}100%{top:100%;opacity:0}}
+@media(max-width:700px){
+ .auth-gate{min-height:0;margin:22px auto 45px;padding:207px 20px 22px;max-width:560px}
+ .auth-visual{left:0;right:0;top:0;bottom:auto;width:100%;height:180px;border-left:0;border-bottom:1px solid rgba(174,126,238,.2)}
+ .auth-core{width:94px;height:94px;border-radius:25px}.auth-core span{font-size:40px;letter-spacing:-5px}
+ .auth-orbit{width:175px;height:175px}.auth-orbit-b{width:140px;height:190px}
+ .auth-chip-live{top:17%;left:5%}.auth-chip-motion{right:5%;bottom:17%}
+ .auth-visual-caption{left:6%;bottom:8%;font-size:8px}.auth-visual-caption strong{font-size:10px}.auth-visual-caption small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+ .auth-gate,.auth-grid,.auth-orbit,.auth-core,.auth-core:before,.auth-chip,.auth-scan{animation:none!important;transition:none!important}
+}
+
 </style>
 </head>
 
@@ -390,6 +449,15 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
 </header>
 
 <section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+ <div class="auth-visual" aria-hidden="true">
+  <div class="auth-grid"></div>
+  <div class="auth-orbit auth-orbit-a"></div><div class="auth-orbit auth-orbit-b"></div>
+  <div class="auth-core"><span>BB</span><small>LIVE IDENTITY</small></div>
+  <span class="auth-chip auth-chip-live"><i></i> REALTIME AI</span>
+  <span class="auth-chip auth-chip-motion">✦ MOTION SYNC</span>
+  <div class="auth-visual-caption"><b>YOUR FACE.</b><br><strong>YOUR VIRTUAL WORLD.</strong><small>IDENTITY · MOTION · VOICE</small></div>
+  <div class="auth-scan"></div>
+ </div>
  <span class="section-kicker">ESPACE PERSONNEL SÉCURISÉ</span>
  <h2 id="authTitle">Bienvenue dans LIVE BARA BLACK</h2>
  <p>Crée ton compte ou connecte-toi pour ouvrir ton studio privé. Chaque compte dispose de sa propre session.</p>
