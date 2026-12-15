@@ -678,7 +678,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
  </div>
  <div class="avatar-live-readout" style="padding:14px;border:1px solid rgba(83,200,255,.35);border-radius:14px;background:rgba(30,120,170,.08);margin:12px 0">
   <strong>CAMÉRA VIRTUELLE WINDOWS — SANS OBS</strong>
-  <p class="muted" style="margin:7px 0 10px">Pont local en préparation. Lance le compagnon Windows sur ce PC, puis saisis le code affiché. Aucun flux caméra ne sera envoyé tant que le moteur d’identité animé n’est pas intégré.</p>
+  <p class="muted" style="margin:7px 0 10px">Sur ordinateur : le code relie le navigateur au compagnon Windows du même PC. Sur téléphone : utilise le studio mobile pour importer ta photo, la caméra et le suivi ; la liaison distante téléphone–PC n’est pas encore intégrée. Aucun flux caméra brut n’est transmis à la caméra virtuelle.</p>
   <label for="virtualCameraPairCode">Code de jumelage à 6 chiffres</label>
   <input id="virtualCameraPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code affiché sur le PC" style="width:100%;padding:13px;border-radius:11px;border:1px solid #36566b;background:#0c1620;color:white">
   <div class="actions">
@@ -2407,6 +2407,10 @@ const virtualCameraConnect = document.getElementById("virtualCameraConnect");
 const virtualCameraDisconnect = document.getElementById("virtualCameraDisconnect");
 const virtualCameraStatus = document.getElementById("virtualCameraStatus");
 virtualCameraConnect?.addEventListener("click", async () => {
+  if (DEVICE_PROFILE.mobile) {
+    virtualCameraStatus.textContent = "SUR TÉLÉPHONE : le studio mobile fonctionne ici. La connexion au compagnon Windows doit être faite depuis le navigateur du PC ; la télécommande distante téléphone–PC reste à intégrer.";
+    return;
+  }
   virtualCameraConnect.disabled = true;
   virtualCameraStatus.textContent = "Connexion au compagnon Windows…";
   try {
