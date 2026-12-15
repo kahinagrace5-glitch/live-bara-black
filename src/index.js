@@ -266,7 +266,7 @@ async function handleGoogleAuth(request, env, url) {
     target.searchParams.set("scope", "openid email profile");
     target.searchParams.set("state", state);
     target.searchParams.set("prompt", "select_account");
-    return Response.redirect(target.toString(), 302, { "set-cookie": googleStateCookie(state) });
+    return new Response(null, { status: 302, headers: { location: target.toString(), "set-cookie": googleStateCookie(state) } });
   }
   if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
     const state = url.searchParams.get("state") || "";
