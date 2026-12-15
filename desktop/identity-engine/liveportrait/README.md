@@ -14,7 +14,7 @@ Le dépôt officiel décrit une inférence image + vidéo de mouvement et recomm
 ## Pré-requis
 
 - Windows 10 x64.
-- Git for Windows.
+- Git for Windows avec Git LFS.
 - Miniconda ou Anaconda.
 - FFmpeg et ffprobe accessibles dans PATH.
 - Connexion Internet uniquement pour récupérer le code et les dépendances/modèles.
@@ -30,7 +30,7 @@ Aucun GPU précis n'est présumé. Le temps d'inférence dépend du matériel ; 
 3. Lance :
    `./INSTALL-WINDOWS.ps1`
 4. Le script clone le dépôt officiel et installe les dépendances dans l'environnement Conda `livebara-liveportrait`.
-5. Le script ne télécharge pas automatiquement les poids IA, car ils sont volumineux. Pour les télécharger depuis le dépôt officiel Hugging Face, exécute la commande affichée à la fin de l'installation dans PowerShell.
+5. Le script ne télécharge pas automatiquement les poids IA. Vérifie ton espace disque et ta connexion, puis lance `./DOWNLOAD-WEIGHTS.ps1`. Ce script utilise Git LFS, vérifie la présence des fichiers essentiels et refuse d’écraser un dossier de poids déjà existant.
 6. Lance `RUN-WINDOWS.bat`, puis ouvre `http://127.0.0.1:7860` sur le même PC.
 
 ## Test
