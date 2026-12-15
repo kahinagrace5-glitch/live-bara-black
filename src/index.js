@@ -39,6 +39,34 @@ async function hashPassword(password, saltHex) {
   );
   return bytesToHex(bits);
 }
+async function consumeAuthAttempt(db, request, action, email, maxAttempts, windowMs) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS auth_rate_limits (
+      key_hash TEXT PRIMARY KEY,
+      window_started_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `).run();
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const keyHash = await hashToken(action + "\\0" + email + "\\0" + ip);
+  const now = Date.now();
+  const row = await db.prepare(`
+    INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts, updated_at)
+    VALUES (?, ?, 1, ?)
+    ON CONFLICT(key_hash) DO UPDATE SET
+      attempts = CASE WHEN auth_rate_limits.window_started_at <= ? THEN 1 ELSE auth_rate_limits.attempts + 1 END,
+      window_started_at = CASE WHEN auth_rate_limits.window_started_at <= ? THEN excluded.window_started_at ELSE auth_rate_limits.window_started_at END,
+      updated_at = excluded.updated_at
+    RETURNING attempts, window_started_at
+  `).bind(keyHash, now, now, now - windowMs, now - windowMs).first();
+  if (!row || row.attempts > maxAttempts) {
+    const retryAfter = Math.max(1, Math.ceil((Number(row?.window_started_at || now) + windowMs - now) / 1000));
+    return { allowed: false, retryAfter };
+  }
+  return { allowed: true };
+}
+
 async function readJson(request) {
   try { return await request.json(); } catch { return null; }
 }
@@ -248,6 +276,8 @@ async function handleApi(request, env) {
     const password = String(body?.password || "");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ success: false, error: "Adresse e-mail invalide." }, 400);
     if (password.length < 10 || password.length > 200) return json({ success: false, error: "Le mot de passe doit contenir entre 10 et 200 caractères." }, 400);
+    const registrationLimit = await consumeAuthAttempt(env.DB, request, "register", email, 5, 60 * 60 * 1000);
+    if (!registrationLimit.allowed) return json({ success: false, error: "Trop de tentatives de création de compte. Réessaie plus tard." }, 429, { "retry-after": String(registrationLimit.retryAfter) });
     const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
     if (exists) return json({ success: false, error: "Cette adresse e-mail possède déjà un compte." }, 409);
     const id = crypto.randomUUID();
@@ -264,6 +294,8 @@ async function handleApi(request, env) {
     const body = await readJson(request);
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
+    const loginLimit = await consumeAuthAttempt(env.DB, request, "login", email, 8, 15 * 60 * 1000);
+    if (!loginLimit.allowed) return json({ success: false, error: "Trop de tentatives de connexion. Réessaie plus tard." }, 429, { "retry-after": String(loginLimit.retryAfter) });
     const user = await env.DB.prepare("SELECT id, email, password_hash, password_salt FROM users WHERE email = ?").bind(email).first();
     if (!user) return json({ success: false, error: "Identifiants incorrects." }, 401);
     const candidate = await hashPassword(password, user.password_salt);
@@ -275,6 +307,22 @@ async function handleApi(request, env) {
   if (path === "/api/auth/me" && method === "GET") {
     const user = await currentUser(request, env.DB);
     return user ? json({ success: true, user }) : json({ success: false, user: null }, 401);
+  }
+
+  if (path === "/api/auth/delete" && method === "POST") {
+    const user = await currentUser(request, env.DB);
+    if (!user) return json({ success: false, error: "Connecte-toi avant de supprimer ton compte." }, 401);
+    const body = await readJson(request);
+    const password = String(body?.password || "");
+    if (password.length < 10 || password.length > 200) return json({ success: false, error: "Mot de passe de confirmation invalide." }, 400);
+    const credentials = await env.DB.prepare("SELECT password_hash, password_salt FROM users WHERE id = ?").bind(user.id).first();
+    if (!credentials) return json({ success: false, error: "Compte introuvable." }, 404);
+    const candidate = await hashPassword(password, credentials.password_salt);
+    if (candidate !== credentials.password_hash) return json({ success: false, error: "Mot de passe incorrect. Le compte n'a pas été supprimé." }, 401);
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
+    await env.DB.prepare("DELETE FROM chapcam_sessions WHERE user_id = ?").bind(user.id).run();
+    await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
+    return json({ success: true, message: "Compte et données de session supprimés." }, 200, { "set-cookie": cookieHeader("", 0) });
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
