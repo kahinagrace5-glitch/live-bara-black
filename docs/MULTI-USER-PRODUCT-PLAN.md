@@ -8,12 +8,14 @@ LIVE BARA BLACK est un produit public destiné à plusieurs personnes. Le dével
 
 Le Worker `src/index.js` contient une première base de comptes :
 - création de compte par adresse e-mail et mot de passe ;
+- limitation initiale des tentatives par couple action/e-mail/IP : 8 connexions par fenêtre de 15 minutes et 5 inscriptions par heure ;
+- endpoint de suppression de compte avec confirmation du mot de passe (`POST /api/auth/delete`), révocation des sessions et suppression des métadonnées de session associées ;
 - dérivation du mot de passe avec PBKDF2-SHA-256 (210 000 itérations et sel individuel) ;
 - sessions aléatoires dont seul le hash SHA-256 est enregistré dans D1 ;
 - cookie de session `HttpOnly; Secure; SameSite=Lax`, avec une durée actuelle de 7 jours ;
 - routes `/api/auth/register`, `/api/auth/login`, `/api/auth/me` et `/api/auth/logout`.
 
-Cette base est une fondation technique, pas encore un système d'authentification prêt pour une ouverture publique à grande échelle. Aucune vérification d'adresse e-mail, récupération de compte, limitation de tentatives, procédure de suppression de compte ou audit de sécurité complet n'est actuellement garanti par cette seule implémentation.
+Cette base reste une fondation technique, pas un système prêt pour une ouverture publique à grande échelle. La limitation des tentatives est une première mesure et ne remplace pas une protection anti-bot ou une limitation globale par adresse IP. La suppression de compte existe côté API mais n'est pas encore reliée à un écran de paramètres. Aucune vérification d'adresse e-mail, récupération de compte ni audit de sécurité complet n'est encore disponible.
 
 ## Règles produit non négociables
 
@@ -39,10 +41,11 @@ Cette base est une fondation technique, pas encore un système d'authentificatio
 ## Étapes avant une ouverture publique
 
 ### Phase 1 — sécuriser la fondation
-- auditer les routes d'inscription, connexion et déconnexion ;
-- ajouter une limitation des tentatives et des protections anti-automatisation ;
-- prévoir vérification d'e-mail et récupération de compte ;
-- définir suppression/export des données et politique de confidentialité ;
+- auditer et tester les routes d'inscription, connexion, déconnexion et suppression ;
+- renforcer la limitation des tentatives et ajouter une protection anti-automatisation ;
+- intégrer une vérification d'e-mail et une récupération de compte via un fournisseur de messagerie choisi et configuré ;
+- relier la suppression de compte à un écran de paramètres avec confirmation explicite ;
+- définir export des données et politique de confidentialité ;
 - tester l'isolation de deux comptes distincts.
 
 ### Phase 2 — finaliser le produit fonctionnel
@@ -61,7 +64,7 @@ Cette base est une fondation technique, pas encore un système d'authentificatio
 ## État actuel à ne pas masquer
 
 À la date de cette note :
-- comptes et sessions : première implémentation présente dans le Worker, audit et durcissement encore nécessaires ;
+- comptes et sessions : première implémentation présente ; limitation basique des tentatives et suppression de compte côté API ajoutées, mais non testées en production ; vérification e-mail, récupération de compte et interface de suppression encore absentes ;
 - suivi des repères caméra : présent dans le frontend ;
 - animation de l'identité importée : moteur non intégré ; la photo reste statique ;
 - transformation vocale en direct : non intégrée ;
