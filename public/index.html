@@ -525,6 +525,8 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
    <button id="authLogin" type="submit">Se connecter</button>
    <button id="authRegister" class="secondary" type="button">Créer mon compte</button>
   </div>
+  <a class="auth-google-button" href="/api/auth/google/start" style="display:flex;justify-content:center;align-items:center;min-height:47px;margin-top:12px;padding:12px;border:1px solid #5a496e;border-radius:12px;background:#21172e;color:#fff;text-decoration:none;font-weight:700">Continuer avec Google</a>
+  <p class="muted" style="font-size:12px;text-align:center">La connexion classique par e-mail et mot de passe reste disponible.</p>
  </form>
  <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
  <p class="auth-security">Confidentialité : le mot de passe est vérifié par le serveur et la session est conservée dans un cookie sécurisé HttpOnly. N’utilise pas un mot de passe déjà employé sur un autre site.</p>
@@ -955,6 +957,8 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
  const email=document.getElementById('authEmail');
  const password=document.getElementById('authPassword');
  const message=document.getElementById('authMessage');
+ const authQuery=new URLSearchParams(location.search);
+ if(authQuery.get('auth')==='google_error'){message.textContent='La connexion Google a échoué. Vérifie la configuration OAuth puis réessaie.';history.replaceState({},'',location.pathname+location.hash);}
  const login=document.getElementById('authLogin');
  const register=document.getElementById('authRegister');
  let busy=false;
