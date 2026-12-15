@@ -44,8 +44,8 @@ try {
     Write-Host ""
     Write-Host "Dépendances installées." -ForegroundColor Green
     Write-Host "Les poids IA ne sont PAS téléchargés automatiquement."
-    Write-Host "Pour les obtenir depuis la source officielle, exécute ensuite :"
-    Write-Host "  conda run -n $EnvName huggingface-cli download KwaiVGI/LivePortrait --local-dir pretrained_weights --exclude '*.git*' 'README.md' 'docs'"
+    Write-Host "Pour les obtenir depuis la source officielle, lance ensuite :"
+    Write-Host "  ./DOWNLOAD-WEIGHTS.ps1"
     Write-Host ""
     Write-Host "Vérifie les licences des poids et les conditions d'utilisation avant tout usage public/commercial."
     Write-Host "Puis lance RUN-WINDOWS.bat."
