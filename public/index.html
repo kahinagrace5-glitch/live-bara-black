@@ -2399,7 +2399,7 @@ virtualCameraConnect?.addEventListener("click", async () => {
   virtualCameraStatus.textContent = "Connexion au compagnon Windows…";
   try {
     await window.BaraVirtualCameraBridge.connect(virtualCameraCode?.value.trim());
-    virtualCameraStatus.textContent = "COMPAGNON CONNECTÉ · CAMÉRA VIRTUELLE PRÊTE · EN ATTENTE DU MOTEUR D’IDENTITÉ (AUCUNE IMAGE TRANSMISE)";
+    virtualCameraStatus.textContent = "COMPAGNON WINDOWS CONNECTÉ · EN ATTENTE DU MOTEUR D’IDENTITÉ (AUCUNE IMAGE TRANSMISE)";
     virtualCameraDisconnect.disabled = false;
   } catch (error) {
     virtualCameraStatus.textContent = error?.message || "Connexion impossible.";
