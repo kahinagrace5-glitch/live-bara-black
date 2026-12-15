@@ -25,7 +25,6 @@ internal static class Program
     private static async Task<int> Main()
     {
         Console.Title = "LIVE BARA BLACK — Caméra virtuelle";
-        Console.CancelKeyPress += (_, e) => { e.Cancel = true; Environment.Exit(0); };
 
         string pairingCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         Console.WriteLine("LIVE BARA BLACK — compagnon Windows");
