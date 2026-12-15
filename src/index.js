@@ -226,6 +226,11 @@ async function handleApi(request, env) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
+  // Block cross-origin browser submissions to account-changing endpoints.
+  if (method === "POST" && path.startsWith("/api/auth/") && !sameOrigin(request)) {
+    return json({ success: false, error: "Origine non autorisée." }, 403);
+  }
+
   if (path.startsWith("/api/chapcam/")) return json({ success: false, disabled: true, error: "Le moteur externe est désactivé pendant la construction et les tests gratuits. Aucune session payante ne sera lancée." }, 410);
 
   if (path === "/api/health" && method === "GET") {
