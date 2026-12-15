@@ -22,6 +22,14 @@ Le dépôt officiel décrit une inférence image + vidéo de mouvement et recomm
 
 Aucun GPU précis n'est présumé. Le temps d'inférence dépend du matériel ; un PC sans GPU compatible peut être trop lent.
 
+## Diagnostic du PC avant installation
+
+Avant de télécharger les dépendances et les poids IA, ouvre PowerShell dans ce dossier et lance :
+
+`./CHECK-PC.ps1`
+
+Le script affiche localement le processeur, la mémoire disponible, l'espace disque, les cartes graphiques et la présence de quelques outils. Il ne modifie rien et n'envoie aucune donnée. Copie-colle le résultat dans la conversation pour choisir une installation adaptée au matériel réel.
+
 ## Installation
 
 1. Ouvre PowerShell dans ce dossier.
