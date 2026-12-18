@@ -606,7 +606,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   <p>Préparez votre avatar, testez le suivi en direct et gérez vos ressources visuelles et vocales depuis un espace unique.</p>
   <div class="welcome-actions">
    <button id="goStudio" type="button">OUVRIR LE STUDIO <span aria-hidden="true">↗</span></button>
-   <span class="privacy-note">Vos fichiers importés restent sur votre appareil dans cette version.</span>
+   <span class="privacy-note">Les apparences enregistrées dans la galerie sont privées et liées à votre compte ; les autres fichiers restent sur votre appareil.</span>
   </div>
  </div>
  <div class="welcome-visual" aria-label="Aperçu du studio virtuel">
@@ -1471,7 +1471,9 @@ window.addEventListener('lbb:auth',event=>{if(event.detail?.user)loadAppearanceG
 appearanceApi('/api/auth/me').then(()=>loadAppearanceGallery()).catch(()=>{});
 
 $('removeImage').onclick = () => {
- if (photoUrl) URL.revokeObjectURL(photoUrl);
+ selectedAppearanceFile = null;
+ $('saveAppearance').disabled = true;
+ if (photoUrl && photoUrl.startsWith('blob:')) URL.revokeObjectURL(photoUrl);
  if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);
  photoUrl = null;
  photoAvatarImage = null;
