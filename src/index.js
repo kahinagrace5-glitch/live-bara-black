@@ -411,6 +411,8 @@ async function handleApi(request, env) {
     if (!credentials) return json({ success: false, error: "Compte introuvable." }, 404);
     const candidate = await hashPassword(password, credentials.password_salt);
     if (candidate !== credentials.password_hash) return json({ success: false, error: "Mot de passe incorrect. Le compte n'a pas été supprimé." }, 401);
+    await ensureAppearancesTable(env.DB);
+    await env.DB.prepare("DELETE FROM user_appearances WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM chapcam_sessions WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
