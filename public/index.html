@@ -606,7 +606,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   <p>Préparez votre avatar, testez le suivi en direct et gérez vos ressources visuelles et vocales depuis un espace unique.</p>
   <div class="welcome-actions">
    <button id="goStudio" type="button">OUVRIR LE STUDIO <span aria-hidden="true">↗</span></button>
-   <span class="privacy-note">Vos fichiers importés restent sur votre appareil dans cette version.</span>
+   <span class="privacy-note">Les apparences enregistrées dans la galerie sont privées et liées à votre compte ; les autres fichiers restent sur votre appareil.</span>
   </div>
  </div>
  <div class="welcome-visual" aria-label="Aperçu du studio virtuel">
@@ -702,6 +702,14 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   <button class="secondary" id="removeImage">Retirer</button>
  </div>
  <p class="status" id="imageStatus">Aucune image sélectionnée</p>
+  <div class="appearance-library" style="margin-top:16px;padding:15px;border:1px solid #29445a;border-radius:14px;background:#0c1520">
+   <strong>MA GALERIE PRIVÉE</strong>
+   <p class="muted" style="font-size:12px;line-height:1.5">Enregistre jusqu’à 10 apparences dans ton compte pour les retrouver après reconnexion. JPG, PNG et WebP ; 900 Ko maximum par image après optimisation.</p>
+   <label style="display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5"><input id="appearanceConsent" type="checkbox" style="width:auto;margin:2px 0 0">Je confirme que cette image m’appartient ou que j’ai l’autorisation explicite de l’utiliser.</label>
+   <button id="saveAppearance" class="secondary" type="button" disabled>ENREGISTRER DANS MA GALERIE</button>
+   <p class="status" id="galleryStatus" aria-live="polite">Galerie privée prête après connexion.</p>
+   <div id="appearanceGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+  </div>
 </section>
 
 <section class="card" id="voiceSection">
@@ -962,6 +970,7 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   gate.hidden=!!user;
   app.hidden=!user;
   if(user) document.getElementById('accountEmail').textContent=user.email||'Compte connecté';
+  window.dispatchEvent(new CustomEvent('lbb:auth',{detail:{user:user||null}}));
  };
  const request=async(path,body)=>{
   const response=await fetch(path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -1400,29 +1409,71 @@ function applyImageOpacity() {
 $('imageOpacity').addEventListener('input', applyImageOpacity);
 $('addImage').onclick = () => $('imageInput').click();
 
+let selectedAppearanceFile = null;
+$('appearanceConsent').addEventListener('change',()=>{$('saveAppearance').disabled=!selectedAppearanceFile||!$('appearanceConsent').checked;});
 $('imageInput').onchange = () => {
- const file = $('imageInput').files[0];
- if (!file || !file.type.startsWith('image/')) return;
-
- if (photoUrl) URL.revokeObjectURL(photoUrl);
-
- photoUrl = URL.createObjectURL(file);
- photoAvatarImage = new Image();
- photoAvatarImage.onload = () => {
-  $('imageStatus').textContent = 'Photo de référence chargée. Préparation de l’identité…';
-  preparePhotoFace(photoAvatarImage);
-  drawPhotoPreview();
-  updateAvatarIdentityPreview();
-  if($('photoBackgroundMode').value==='custom')createPhotoCutout(photoAvatarImage);
- };
- photoAvatarImage.src = photoUrl;
-
- drawPhotoPreview();
- $('imageStatus').textContent = 'Photo d’identité importée. Transparence : ' + $('imageOpacity').value + '%.';
+ const file=$('imageInput').files[0];
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('imageStatus').textContent='Choisis une image JPG, PNG ou WebP.';return;}
+ selectedAppearanceFile=file;$('saveAppearance').disabled=!$('appearanceConsent').checked;
+ if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);
+ photoUrl=URL.createObjectURL(file);photoAvatarImage=new Image();
+ photoAvatarImage.onload=()=>{ $('imageStatus').textContent='Photo de référence chargée. Préparation de l’identité…';preparePhotoFace(photoAvatarImage);drawPhotoPreview();updateAvatarIdentityPreview();if($('photoBackgroundMode').value==='custom')createPhotoCutout(photoAvatarImage);};
+ photoAvatarImage.src=photoUrl;drawPhotoPreview();$('imageStatus').textContent='Photo importée. Tu peux l’enregistrer dans ta galerie privée.';
 };
+async function optimizeAppearance(file){
+ const bitmap=await createImageBitmap(file),scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ for(const quality of [.86,.76,.66,.56,.46]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=900*1024)return blob;}
+ throw new Error('Image trop lourde. Choisis une photo plus légère ou recadre-la.');
+}
+function blobAsBase64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('Lecture de l’image impossible.'));reader.readAsDataURL(blob);});}
+async function appearanceApi(path,method='GET',body=null){
+ const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+ let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(data.error||'Opération de galerie impossible.');return data;
+}
+function selectSavedAppearance(item){
+ if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);
+ photoUrl='data:'+item.mime_type+';base64,'+item.data_base64;photoAvatarImage=new Image();
+ photoAvatarImage.onload=()=>{preparePhotoFace(photoAvatarImage);drawPhotoPreview();updateAvatarIdentityPreview();$('imageStatus').textContent='Apparence sélectionnée : '+item.name;};
+ photoAvatarImage.src=photoUrl;
+}
+async function loadAppearanceGallery(){
+ const container=$('appearanceGallery');
+ try{
+  const data=await appearanceApi('/api/appearances');container.replaceChildren();
+  if(!data.appearances.length){$('galleryStatus').textContent='Aucune apparence enregistrée pour le moment.';return;}
+  $('galleryStatus').textContent=data.appearances.length+' / 10 apparence(s) enregistrée(s) dans ton compte.';
+  for(const item of data.appearances){
+   const card=document.createElement('article');card.style.cssText='padding:9px;border:1px solid #29445a;border-radius:12px;background:#101d2a;min-width:0';
+   const image=document.createElement('img');image.src='data:'+item.mime_type+';base64,'+item.data_base64;image.alt='Apparence '+item.name;image.loading='lazy';image.style.cssText='width:100%;height:120px;object-fit:contain;background:#070b12;border-radius:8px';
+   const title=document.createElement('p');title.textContent=item.name;title.style.cssText='font-size:12px;font-weight:700;overflow-wrap:anywhere';
+   const use=document.createElement('button');use.type='button';use.textContent='Utiliser';use.style.cssText='width:100%;margin:3px 0;padding:9px';use.onclick=()=>selectSavedAppearance(item);
+   const rename=document.createElement('button');rename.type='button';rename.className='secondary';rename.textContent='Renommer';rename.style.cssText='width:100%;margin:3px 0;padding:9px';
+   rename.onclick=async()=>{const name=window.prompt('Nouveau nom :',item.name);if(!name||!name.trim())return;try{await appearanceApi('/api/appearances/'+item.id,'PATCH',{name:name.trim()});await loadAppearanceGallery();}catch(e){$('galleryStatus').textContent=e.message;}};
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';remove.style.cssText='width:100%;margin:3px 0;padding:9px';
+   remove.onclick=async()=>{if(!window.confirm('Supprimer « '+item.name+' » de ta galerie ?'))return;try{await appearanceApi('/api/appearances/'+item.id,'DELETE');await loadAppearanceGallery();}catch(e){$('galleryStatus').textContent=e.message;}};
+   card.append(image,title,use,rename,remove);container.append(card);
+  }
+ }catch(error){$('galleryStatus').textContent=error.message;}
+}
+$('saveAppearance').onclick=async()=>{
+ if(!selectedAppearanceFile||!$('appearanceConsent').checked)return;
+ const button=$('saveAppearance');button.disabled=true;$('galleryStatus').textContent='Optimisation et enregistrement…';
+ try{
+  const blob=await optimizeAppearance(selectedAppearanceFile),data=await blobAsBase64(blob);
+  await appearanceApi('/api/appearances','POST',{name:selectedAppearanceFile.name.replace(/\.[^.]+$/,'').slice(0,60)||'Mon apparence',mime_type:blob.type||'image/webp',data_base64:data});
+  $('galleryStatus').textContent='Apparence enregistrée dans ton compte.';await loadAppearanceGallery();
+ }catch(error){$('galleryStatus').textContent=error.message;}
+ finally{button.disabled=!selectedAppearanceFile||!$('appearanceConsent').checked;}
+};
+window.addEventListener('lbb:auth',event=>{if(event.detail?.user)loadAppearanceGallery();else $('appearanceGallery').replaceChildren();});
+appearanceApi('/api/auth/me').then(()=>loadAppearanceGallery()).catch(()=>{});
 
 $('removeImage').onclick = () => {
- if (photoUrl) URL.revokeObjectURL(photoUrl);
+ selectedAppearanceFile = null;
+ $('saveAppearance').disabled = true;
+ if (photoUrl && photoUrl.startsWith('blob:')) URL.revokeObjectURL(photoUrl);
  if(photoBackgroundUrl)URL.revokeObjectURL(photoBackgroundUrl);
  photoUrl = null;
  photoAvatarImage = null;

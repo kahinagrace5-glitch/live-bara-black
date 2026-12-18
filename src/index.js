@@ -248,6 +248,96 @@ async function handleChapcam(request, env, path, method) {
   return json({ success: false, error: "Route ChapCam introuvable." }, 404);
 }
 
+
+const MAX_APPEARANCE_BYTES = 900 * 1024;
+const MAX_APPEARANCES_PER_USER = 10;
+const MAX_APPEARANCE_STORAGE = 6 * 1024 * 1024;
+
+async function ensureAppearancesTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS user_appearances (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_user_appearances_owner ON user_appearances(user_id, created_at)").run();
+}
+
+async function handleAppearances(request, env, path, method) {
+  if (method !== "GET" && !sameOrigin(request)) {
+    return json({ success: false, error: "Origine non autorisée." }, 403);
+  }
+  const user = await currentUser(request, env.DB);
+  if (!user) return json({ success: false, error: "Connecte-toi pour accéder à ta galerie privée." }, 401);
+  await ensureAppearancesTable(env.DB);
+
+  if (path === "/api/appearances" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT id, name, mime_type, data_base64, size_bytes, created_at, updated_at FROM user_appearances WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(user.id).all();
+    return json({ success: true, appearances: rows.results || [] });
+  }
+
+  if (path === "/api/appearances" && method === "POST") {
+    const body = await readJson(request);
+    const name = String(body?.name || "Mon apparence").trim().slice(0, 60);
+    const mimeType = String(body?.mime_type || "").toLowerCase();
+    const data = String(body?.data_base64 || "");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      return json({ success: false, error: "Format accepté : JPG, PNG ou WebP." }, 400);
+    }
+    if (!data || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+      return json({ success: false, error: "Données image invalides." }, 400);
+    }
+    const sizeBytes = Math.floor(data.length * 3 / 4) - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
+    if (sizeBytes < 1 || sizeBytes > MAX_APPEARANCE_BYTES) {
+      return json({ success: false, error: "Chaque image doit faire 900 Ko maximum après optimisation." }, 413);
+    }
+    const usage = await env.DB.prepare(
+      "SELECT COUNT(*) AS total, COALESCE(SUM(size_bytes), 0) AS bytes FROM user_appearances WHERE user_id = ?"
+    ).bind(user.id).first();
+    if (Number(usage?.total || 0) >= MAX_APPEARANCES_PER_USER) {
+      return json({ success: false, error: "Ta galerie peut contenir 10 apparences maximum." }, 409);
+    }
+    if (Number(usage?.bytes || 0) + sizeBytes > MAX_APPEARANCE_STORAGE) {
+      return json({ success: false, error: "Espace de galerie atteint (6 Mo). Supprime une ancienne image." }, 413);
+    }
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO user_appearances (id, user_id, name, mime_type, data_base64, size_bytes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(id, user.id, name || "Mon apparence", mimeType, data, sizeBytes, now, now).run();
+    return json({ success: true, appearance: { id, name: name || "Mon apparence", mime_type: mimeType, size_bytes: sizeBytes, created_at: now } }, 201);
+  }
+
+  const match = path.match(/^\/api\/appearances\/([0-9a-f-]{36})$/i);
+  if (match && method === "PATCH") {
+    const body = await readJson(request);
+    const name = String(body?.name || "").trim();
+    if (!name || name.length > 60) return json({ success: false, error: "Le nom doit contenir entre 1 et 60 caractères." }, 400);
+    const result = await env.DB.prepare(
+      "UPDATE user_appearances SET name = ?, updated_at = ? WHERE id = ? AND user_id = ?"
+    ).bind(name, new Date().toISOString(), match[1], user.id).run();
+    if (!result.meta?.changes) return json({ success: false, error: "Apparence introuvable." }, 404);
+    return json({ success: true, id: match[1], name });
+  }
+  if (match && method === "DELETE") {
+    const result = await env.DB.prepare(
+      "DELETE FROM user_appearances WHERE id = ? AND user_id = ?"
+    ).bind(match[1], user.id).run();
+    if (!result.meta?.changes) return json({ success: false, error: "Apparence introuvable." }, 404);
+    return json({ success: true, deleted: true });
+  }
+  return json({ success: false, error: "Route galerie introuvable." }, 404);
+}
+
 async function handleApi(request, env) {
   if (!env.DB) return json({ success: false, error: "D1 binding DB is missing." }, 503);
   const url = new URL(request.url);
@@ -258,6 +348,8 @@ async function handleApi(request, env) {
   if (method === "POST" && path.startsWith("/api/auth/") && !sameOrigin(request)) {
     return json({ success: false, error: "Origine non autorisée." }, 403);
   }
+
+  if (path === "/api/appearances" || path.startsWith("/api/appearances/")) return handleAppearances(request, env, path, method);
 
   if (path.startsWith("/api/chapcam/")) return json({ success: false, disabled: true, error: "Le moteur externe est désactivé pendant la construction et les tests gratuits. Aucune session payante ne sera lancée." }, 410);
 
@@ -319,6 +411,8 @@ async function handleApi(request, env) {
     if (!credentials) return json({ success: false, error: "Compte introuvable." }, 404);
     const candidate = await hashPassword(password, credentials.password_salt);
     if (candidate !== credentials.password_hash) return json({ success: false, error: "Mot de passe incorrect. Le compte n'a pas été supprimé." }, 401);
+    await ensureAppearancesTable(env.DB);
+    await env.DB.prepare("DELETE FROM user_appearances WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM chapcam_sessions WHERE user_id = ?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();

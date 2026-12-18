@@ -1,0 +1,51 @@
+name: Phase 1 validation
+
+on:
+  push:
+    branches: [phase-1-private-gallery]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Cloudflare Worker syntax
+        run: node --check src/index.js
+      - name: Extract and check browser scripts
+        shell: bash
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          blocks = re.findall("<script([^>]*)>(.*?)</script>", html, re.I | re.S)
+          count = 0
+          for attrs, source in blocks:
+              if not source.strip():
+                  continue
+              is_module = 'type="module"' in attrs or "type='module'" in attrs
+              ext = "mjs" if is_module else "js"
+              Path(f"/tmp/lbb-inline-{count}.{ext}").write_text(source, encoding="utf-8")
+              count += 1
+          if not count:
+              raise SystemExit("No inline scripts found")
+          print(f"Extracted {count} inline scripts")
+          PY
+          for file in /tmp/lbb-inline-*; do node --check "$file"; done
+      - name: Validate D1 schema
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("schema.sql").read_text(encoding="utf-8"))
+          print("D1 schema SQL parsed successfully")
+          PY
