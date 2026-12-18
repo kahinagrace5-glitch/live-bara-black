@@ -971,7 +971,8 @@ header{height:58px;margin:0;padding:0 4px;border:0;justify-content:space-between
   app.hidden=!user;
   if(user) document.getElementById('accountEmail').textContent=user.email||'Compte connecté';
   window.dispatchEvent(new CustomEvent('lbb:auth',{detail:{user:user||null}}));
- };=>{
+ };
+ const request=async(path,body)=>{
   const response=await fetch(path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   let data={};try{data=await response.json()}catch{}
   if(!response.ok) throw new Error(data.error||'Une erreur est survenue. Réessaie.');
